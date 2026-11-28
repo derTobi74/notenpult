@@ -212,7 +212,7 @@ function doUndo(){if(!undo.length)return;redo.push(JSON.stringify(song));song=JS
 function doRedo(){if(!redo.length)return;undo.push(JSON.stringify(song));song=JSON.parse(redo.pop());store.songs[song.id]=song;fixSel();renderAll();saveSoon()}
 function fixSel(){selA=null;if(cv>=song.voices.length)cv=0;const L=song.voices[cv].ev.length;if(sel>L-1)sel=L-1}
 function selectVoice(v,i){const sw=v!==cv;cv=v;sel=i;if(sw){renderTabs();renderForm()}}
-function scoreLocked(){const b=document.body.classList;return b.contains('singer')||b.contains('full')||b.contains('muted')}
+function scoreLocked(){return document.body.classList.contains('muted')}
 function onClick(el,tn,cls,an,drag,mev){if(scoreLocked())return;
   if(!build||el==null||el.startChar==null)return;const T=build.L.evToks;
   const ec=el.endChar!=null?el.endChar:el.startChar+3;

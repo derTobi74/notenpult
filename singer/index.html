@@ -152,9 +152,9 @@ body.singer{--wine:#1e406e}
 .btn.wa{background:#25d366;border-color:#1ebe5b;color:#fff}body.singer #exWa{display:none}
 body.full{overflow:hidden}
 .paper{touch-action:pan-x pan-y}
-/* Notenblatt nur ansehen: Singer, Vollbild, Ton aus – keine Note antippbar */
-body.singer #score svg,body.full #score svg,body.muted #score svg{pointer-events:none}
-body.singer #score .sel,body.singer #score .sel *,body.full #score .sel,body.full #score .sel *,body.muted #score .sel,body.muted #score .sel *{fill:currentColor!important}#score{transition:none}
+/* Ton aus: Notenblatt nur ansehen – keine Note antippbar */
+body.muted #score svg{pointer-events:none}
+body.muted #score .sel,body.muted #score .sel *{fill:currentColor!important}#score{transition:none}
 #fullBar #fZo,#fullBar #fZi{font-size:26px;font-weight:600}
 @media(max-width:420px){#fullBar{gap:6px}#fullBar button{width:46px;height:46px}}
 body.full .paper{position:fixed!important;inset:0;z-index:30;max-height:none!important;min-height:0;height:100%;border-radius:0;padding:10px 6px 80px;box-shadow:none}
@@ -446,7 +446,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 v</small></h2>
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 w</small></h2>
   <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>
