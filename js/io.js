@@ -19,7 +19,7 @@ async function saveOut(name,data,label){
     if(location.protocol==='file:'){const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast('Gespeichert: '+name);return true}
     toast('Speichern ist hier nicht möglich – nutze die Windows-App oder einen Browser');return false}
   try{await dl.save({filename:name,data});toast('Gespeichert: '+name);return true}
-  catch(e){toast(e&&e.code==='declined'?'Abgebrochen':e&&e.code==='host_unavailable'?'Diese App kann keine Dateien speichern – öffne das Notenpult im Browser':'Speichern fehlgeschlagen');return false}
+  catch(e){toast(e&&e.code==='declined'?'Abgebrochen':e&&e.code==='host_unavailable'?'Diese App kann keine Dateien speichern – öffne das Hardchor-Notenpult im Browser':'Speichern fehlgeschlagen');return false}
 }
 
 /* Handy-Web-App: Datei teilen (z. B. an OneDrive) oder herunterladen */
@@ -128,7 +128,7 @@ function exportMusicXML(){
   let x='<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">\n<score-partwise version="4.0">\n';
   x+='<work><work-title>'+xesc(s.title||'Ohne Titel')+'</work-title></work>\n';
   if(s.sub)x+='<movement-title>'+xesc(s.sub)+'</movement-title>\n';
-  x+='<identification>'+(s.comp?'<creator type="composer">'+xesc(s.comp)+'</creator>':'')+(s.foot?'<rights>'+xesc(s.foot)+'</rights>':'')+'<encoding><software>Notenpult</software><encoding-date>'+new Date().toISOString().slice(0,10)+'</encoding-date></encoding></identification>\n';
+  x+='<identification>'+(s.comp?'<creator type="composer">'+xesc(s.comp)+'</creator>':'')+(s.foot?'<rights>'+xesc(s.foot)+'</rights>':'')+'<encoding><software>Hardchor-Notenpult</software><encoding-date>'+new Date().toISOString().slice(0,10)+'</encoding-date></encoding></identification>\n';
   x+='<part-list>\n';let gOpen=false;
   parts.forEach((p,pi)=>{
     if(p.grp==='chor'&&!gOpen){x+='<part-group type="start" number="1"><group-symbol>bracket</group-symbol><group-barline>yes</group-barline></part-group>\n';gOpen=true}
@@ -364,7 +364,7 @@ function exportMidi(){
   const track=evs=>{evs.sort((a,b)=>a.t-b.t||a.o-b.o);let last=0;const out=[];evs.forEach(e=>{out.push(...vlq(Math.max(0,Math.round(e.t)-last)),...e.d);last=Math.max(last,Math.round(e.t))});out.push(0,0xff,0x2f,0);
     return[0x4d,0x54,0x72,0x6b,(out.length>>>24)&255,(out.length>>>16)&255,(out.length>>>8)&255,out.length&255,...out]};
   const [mn,md]=song.meter.split('/').map(Number);const mpq=Math.round(60000000/(+song.tempo||100));
-  const t0=[{t:0,o:0,d:[0xff,0x03,...vlq(str(song.title||'Notenpult').length),...str(song.title||'Notenpult')]},{t:0,o:0,d:[0xff,0x51,3,(mpq>>16)&255,(mpq>>8)&255,mpq&255]},
+  const t0=[{t:0,o:0,d:[0xff,0x03,...vlq(str(song.title||'Hardchor-Notenpult').length),...str(song.title||'Hardchor-Notenpult')]},{t:0,o:0,d:[0xff,0x51,3,(mpq>>16)&255,(mpq>>8)&255,mpq&255]},
     {t:0,o:0,d:[0xff,0x58,4,mn,Math.log2(md),24,8]},{t:0,o:0,d:[0xff,0x59,2,keyN(song.key)&255,0]}];
   const tracks=[track(t0)];
   const groups=song.voices.map((v,vi)=>vi).concat(P.notes.some(n=>n.vi<0)?[-1]:[]);

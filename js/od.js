@@ -160,7 +160,7 @@ async function shareFolder(){
   if(!link){try{const j=await g(fpath()+'/createLink',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'edit',scope:'anonymous'})});link=j.link&&j.link.webUrl}
     catch(e){toast('Freigabe-Link nicht möglich: '+e.message+' – gib den Ordner in der OneDrive-App frei und schicke den Link');return}}
   const url=window.NP_URL+'?ordner='+encodeURIComponent(link)+'&name='+encodeURIComponent(folder.name);
-  if(navigator.share){try{await navigator.share({title:'Notenpult: '+folder.name,text:'Gemeinsamer Noten-Ordner „'+folder.name+'“ im Notenpult. Öffnen und mit deinem Microsoft-Konto anmelden:',url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  if(navigator.share){try{await navigator.share({title:'Hardchor-Notenpult: '+folder.name,text:'Gemeinsamer Noten-Ordner „'+folder.name+'“ im Hardchor-Notenpult. Öffnen und mit deinem Microsoft-Konto anmelden:',url});return}catch(e){if(e&&e.name==='AbortError')return}}
   showQRFor(url,'Ordner „'+folder.name+'“ teilen','Wer diesen Link öffnet und sich mit seinem Microsoft-Konto anmeldet, kann in diesem Ordner mitarbeiten (Stücke ansehen, ändern, neue anlegen).');
 }
 async function openShared(link,name){

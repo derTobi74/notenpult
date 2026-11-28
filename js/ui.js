@@ -510,7 +510,7 @@ if(window.NP_PWA){$('fImport').removeAttribute('accept');$('fImport').multiple=t
 /* ---------- QR-Code: Notenpult aufs Handy ---------- */
 function showQR(){showQRFor(window.NP_URL)}
 let qrLink='';
-function showQRFor(url,title,text){qrLink=url;$('qrT').textContent=title||'Notenpult aufs Handy';$('qrP').hidden=!text;$('qrP').textContent=text||'';$('qrHow').hidden=!!title;try{const q=qrcode(0,'M');q.addData(url);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});const sv=$('qrBox').querySelector('svg');if(sv){sv.style.width='240px';sv.style.height='240px'}}catch(e){$('qrBox').textContent='QR-Code nicht verfügbar'}
+function showQRFor(url,title,text){qrLink=url;$('qrT').textContent=title||'Hardchor-Notenpult aufs Handy';$('qrP').hidden=!text;$('qrP').textContent=text||'';$('qrHow').hidden=!!title;try{const q=qrcode(0,'M');q.addData(url);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});const sv=$('qrBox').querySelector('svg');if(sv){sv.style.width='240px';sv.style.height='240px'}}catch(e){$('qrBox').textContent='QR-Code nicht verfügbar'}
   $('qrUrl').textContent=url;close();$('ovQR').classList.add('on')}
 $('bQR').onclick=showQR;
 $('qrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(qrLink);toast('Link kopiert')}catch(e){toast(qrLink)}};
@@ -690,7 +690,7 @@ function dispSend(bytes){const o=dispPort();if(!o)return false;try{o.send(bytes)
 const PADCOL={val:[[127,45,0],[127,45,0],[127,45,0],[127,45,0],[75,0,127],[75,0,127],[75,0,127],[75,0,127]],
   cmd:[[127,0,0],[127,0,0],[127,0,0],[127,127,127],[127,127,127],[127,127,127],[127,0,0],[127,0,0]]};
 function padColors(){dispSend(SX([0x04,0x02,0x16,0x00,...PADCOL[padMode==='cmd'?'cmd':'val'].flat()]))}
-function dispShow(){if(!disp.on)return;padColors();const top='Notenpult',bot=padMode==='cmd'?'Befehle':'Notenwerte';
+function dispShow(){if(!disp.on)return;padColors();const top='Hardchor-Notenpult',bot=padMode==='cmd'?'Befehle':'Notenwerte';
   dispSend(SX([0x04,0x02,0x60,0x01,...asc(top),0x00,0x02,...asc(bot),0x00]))}
 function dispSoon(){if(!disp.on)return;clearTimeout(dispT);dispT=setTimeout(dispShow,2000)}
 function dispValue(a,b){if(!disp.on||!midiIn)return;dispSend(SX([0x04,0x02,0x60,0x01,...asc(a),0x00,0x02,...asc(b),0x00]));dispSoon()}
@@ -855,7 +855,7 @@ function detachScore(){
   d.head.insertAdjacentHTML('beforeend',[...document.querySelectorAll('style,link[rel=stylesheet]')].map(x=>x.outerHTML).join('')+
     '<style>body{padding:10px;margin:0}.paper{max-height:none!important;height:calc(100vh - 20px);min-height:0}</style>');
   if(document.documentElement.dataset.theme)d.documentElement.dataset.theme=document.documentElement.dataset.theme;
-  d.title='Notenblatt – '+(song.title||'Notenpult');window.__popDoc=d;
+  d.title='Notenblatt – '+(song.title||'Hardchor-Notenpult');window.__popDoc=d;
   const paper=scoreEl.parentElement,ctxEl=$('ctx');
   paperHome=document.createElement('div');paperHome.className='card';paperHome.style.cssText='display:flex;gap:12px;align-items:center;justify-content:space-between';
   paperHome.innerHTML='<span>Das Notenblatt ist in einem eigenen Fenster.</span><button class="btn" id="paperBack">Zurückholen</button>';

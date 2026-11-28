@@ -1,4 +1,4 @@
-# Notenpult
+# Hardchor-Notenpult
 
 Handy-Web-App des Notenpults: https://dertobi74.github.io/notenpult/
 

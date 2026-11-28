@@ -1,6 +1,6 @@
 {
-  "name": "Notenpult",
-  "short_name": "Notenpult",
+  "name": "Hardchor-Notenpult",
+  "short_name": "Hardchor-Notenpult",
   "description": "Noten setzen, abspielen und üben",
   "lang": "de",
   "start_url": "./",
