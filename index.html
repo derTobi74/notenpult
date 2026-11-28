@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notenpult</title>
+<meta name="theme-color" content="#6e1932">
+<link rel="icon" href="icons/icon-192.png">
+<script>
+/* Handy-Web-App (GitHub Pages / lokaler Test): eigene Dateien, Service Worker */
+window.NP_PWA=!window.npfs&&/^https?:$/.test(location.protocol)&&/(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname);
+window.NP_URL='https://dertobi74.github.io/notenpult/';
+if(window.NP_PWA){document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">');
+  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: ruhiges Werkzeug, wie ein gutes Notensatzprogramm – Fokus auf dem Blatt
+   IDEA: Notenpult – weißes Notenblatt auf einer Mappe aus bordeauxrotem Leder
+   PICTURE: das live gesetzte Notenblatt selbst, darunter Klaviatur und Eingabeleiste
+   COLOUR and TYPE: Bordeaux #6e1932 dominant, warmes Grau als Pultfläche, Akzent Petrol #0b8a96 (Abspielen), Auswahl Kirschrot; DM Serif Display + Inter
+   LAYOUT: Kopfleiste, Blatt groß links, Einstellungen rechts; auf dem Handy gestapelt: Blatt, Eingabe, Einstellungen */
+:root{color-scheme:light dark;
+--bg:light-dark(#ebe7e3,#17141a);--panel:light-dark(#ffffff,#221e26);--ink:light-dark(#1d1a1f,#f1edf2);--mute:light-dark(#6b6470,#a59dab);
+--line:light-dark(#d8d2cc,#3a3440);--wine:#6e1932;--wine2:light-dark(#8d2443,#c2486d);--acc:#0b8a96;--sel:#d1204f;--key:light-dark(#f5f2ef,#2c2731)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.top{background:var(--wine);color:#fff;padding:10px max(3vw,12px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.brand{font:22px/1 'DM Serif Display',Georgia,serif;letter-spacing:.2px;white-space:nowrap}
+.brand small{font:500 12px Inter,sans-serif;opacity:.75;margin-left:6px}
+#title{flex:1 1 220px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.35);color:#fff;font:26px/1.2 'DM Serif Display',Georgia,serif;padding:4px 2px;min-width:160px}
+#title:focus{outline:none;border-bottom-color:#fff}
+.tact{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tb{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);color:#fff;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.tb:hover{background:rgba(255,255,255,.18)}
+.tb.dim{opacity:.45}
+.tb.play{background:#fff;color:var(--wine);border-color:#fff}
+.tb.play.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tb.on{background:rgba(255,255,255,.3)}
+#cloud{font-size:12.5px;opacity:.85;white-space:nowrap}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;padding:18px max(3vw,12px) 40px;max-width:1500px;margin:0 auto}
+.paper{background:#fff;color:#000;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 14px 40px -18px rgba(60,20,40,.45);padding:14px 10px 6px;min-height:340px;max-height:calc(100vh - 470px);overflow:auto;position:relative}
+#score svg{display:block;margin:0 auto}
+#score .sel,#score .sel *{fill:var(--sel)!important}
+#score .gap,#score .gap *{fill:#e0577a!important;opacity:.8}
+#score .err,#score .err *{fill:#ff2a00!important;animation:npErr .3s 3}
+@keyframes npErr{50%{opacity:.2}}
+#score .play,#score .play *{fill:var(--acc)!important}
+.pcur{position:absolute;width:2px;margin-left:-1px;background:var(--acc);box-shadow:0 0 0 3px rgba(11,138,150,.18);border-radius:1px;pointer-events:none;z-index:3;display:none}
+#score .abcjs-note,#score .abcjs-rest{cursor:pointer}
+.stat{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13.5px;color:var(--mute);padding:8px 2px}
+.stat b{color:var(--ink);font-weight:600}
+.pal{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp{display:flex;gap:4px;padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
+.grp:last-child{border-right:0}
+.ib{min-width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--key);display:inline-flex;align-items:center;justify-content:center;font-size:18px;padding:0 8px;line-height:1}
+.ib:hover{border-color:var(--wine2)}
+.ib.on{background:var(--wine);border-color:var(--wine);color:#fff}
+.ib small{font-size:12px;margin-left:4px}
+.vt{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.vt button{flex:none;height:36px;border-radius:18px;border:1px solid var(--line);background:transparent;padding:0 14px;font-size:13.5px;white-space:nowrap}
+.vt button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.pianobar{display:flex;gap:8px;align-items:stretch}
+.octv{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;font-size:12px;color:var(--mute)}
+.octv .ib{height:40px}
+.pianowrap{flex:1;overflow-x:auto}
+.piano{position:relative;display:flex;height:132px;min-width:520px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.wk{flex:1;border:1px solid #9b948f;border-left:0;background:linear-gradient(#fff,#f3f0ec);border-radius:0 0 6px 6px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:12px;color:#5c5560}
+.wk:first-child{border-left:1px solid #9b948f}
+.bk{position:absolute;top:0;height:60%;background:linear-gradient(#3a3438,#121012);border-radius:0 0 4px 4px;z-index:2;border:1px solid #000}
+.wk:active,.wk.on{background:#ffd9e2}.bk:active,.bk.on{background:var(--sel)}
+.wk.on{color:var(--sel);font-weight:600}
+aside{display:grid;gap:14px;align-content:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tabs{display:flex;gap:4px;margin:-4px -4px 12px}
+.tabs button{flex:1;height:40px;border:0;border-radius:8px;background:transparent;font-weight:600;color:var(--mute)}
+.tabs button.on{background:var(--key);color:var(--ink)}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute);margin-bottom:10px}
+label.f input,label.f select,label.f textarea{font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--key);color:var(--ink);width:100%}
+textarea{resize:vertical;min-height:110px;line-height:1.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.hint{font-size:12.5px;color:var(--mute);margin:2px 0 10px}
+.btn{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--key);padding:0 14px;font-weight:500}
+.btn.pri{background:var(--wine);color:#fff;border-color:var(--wine)}
+.btn.dan{color:var(--sel)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13.5px}
+.keys kbd{justify-self:start;align-self:start}
+kbd{font:600 12px Inter,sans-serif;background:var(--key);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.ov{position:fixed;inset:0;background:rgba(20,10,16,.5);display:none;z-index:20;align-items:flex-start;justify-content:center;padding:6vh 12px}
+.ov.on{display:flex}
+.dlg{background:var(--panel);color:var(--ink);border-radius:12px;width:min(560px,100%);max-height:86vh;overflow:auto;padding:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+.dlg h2{font:24px 'DM Serif Display',Georgia,serif;margin:0 0 12px}
+.song{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.song .n{flex:1}
+.song .n b{display:block;font-weight:600}
+.song .n span{font-size:12.5px;color:var(--mute)}
+.song.cur .n b{color:var(--wine2)}
+.tpl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.tpl button{min-height:64px;border-radius:10px;border:1px solid var(--line);background:var(--key);font-weight:600;font-size:13.5px;padding:6px}
+.tpl button span{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:22px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw}
+#toast.on{opacity:1}
+#pdfbox{position:absolute;left:-10000px;top:0;width:820px;background:#fff}
+.sample{font-size:12px;color:var(--mute)}
+.midi{display:grid;gap:8px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.midi h3{margin:0;font:600 14px Inter,sans-serif}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;min-height:36px}
+.chk input{width:20px;height:20px;accent-color:var(--wine)}
+#ctx{position:fixed;z-index:25;display:none;min-width:220px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 16px 36px -12px rgba(0,0,0,.45)}
+#ctx.on{display:block}
+#ctx .h{font-size:12.5px;color:var(--mute);padding:4px 10px 6px}
+#ctx button{display:flex;justify-content:space-between;gap:16px;width:100%;min-height:38px;border:0;background:transparent;border-radius:7px;padding:0 10px;text-align:left;font-size:14.5px}
+#ctx button:hover,#ctx button:focus-visible{background:var(--key)}
+#ctx button span{color:var(--mute);font-size:12.5px}
+#ctx button.dan{color:var(--sel)}
+#ctx hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+#lyrBox{position:absolute;z-index:5;display:none;gap:4px;align-items:center;background:var(--panel);border:2px solid var(--sel);border-radius:10px;padding:4px;box-shadow:0 10px 24px -10px rgba(0,0,0,.45)}
+#lyrBox.on{display:flex}
+#lyrIn{width:9em;font-size:17px;padding:6px 8px;border:0;background:transparent;color:var(--ink);outline:none}
+#lyrBox .ib{min-width:40px;height:40px;font-size:16px}
+#bText.on{background:var(--sel);border-color:var(--sel);color:#fff}
+#durs.edit .ib{border-color:var(--sel)}#durs.edit .ib.on{background:var(--sel);border-color:var(--sel)}
+#bMidi.live{background:var(--acc);border-color:var(--acc);color:#fff}
+.dotl{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px}.dotl.ok{background:var(--acc)}
+@media(max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}.paper{max-height:58vh}}
+@media(max-width:600px){#title{font-size:21px;order:3;flex-basis:100%}.top{padding:8px 12px}.tb{padding:0 12px}.tb .tx{display:none}.wrap{padding:10px 8px 30px;gap:12px}.paper{min-height:240px;max-height:46vh;padding:8px 2px 4px}.grp{border-right:0;padding-right:0}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+.tabs button{font-size:13.5px;padding:0 4px}
+input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine)}
+.sel1{font-size:15px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--key);color:var(--ink);padding:0 8px}
+.ib.rec.on{background:#c4162f;border-color:#c4162f;color:#fff}
+.ib.txt{font-size:14px;font-weight:600}
+.mix{display:grid;grid-template-columns:minmax(0,1fr) 120px auto auto;gap:6px 8px;align-items:center;font-size:13.5px}
+.mix input[type=range]{width:100%}
+.mix .ib{min-width:36px;height:34px;font-size:13px;font-weight:700}
+.mix .ib.on.m{background:#7a7a7a;border-color:#7a7a7a}
+.rng{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;font-size:13.5px;margin-bottom:8px}
+.rng input{width:100%}
+.sec{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.sec h3{margin:0 0 8px;font:600 14px Inter,sans-serif}
+.maptab{display:grid;grid-template-columns:1fr auto auto;gap:4px 8px;align-items:center;font-size:13px}
+.maptab .btn{min-height:32px;font-size:12.5px;padding:0 10px}
+.maptab code{font-size:12px;color:var(--mute)}
+.learn{outline:2px solid var(--sel)}
+.padmode{display:inline-block;padding:2px 10px;border-radius:12px;background:var(--key);font-weight:600;font-size:12.5px}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.opt input{margin-top:4px;accent-color:var(--wine);width:18px;height:18px}
+.opt b{display:block}.opt span{font-size:12.5px;color:var(--mute)}
+.prog{height:6px;background:var(--key);border-radius:3px;overflow:hidden;margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.path{font-size:12.5px;color:var(--mute);word-break:break-all}
+.tpl{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:600px){.tpl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">Notenpult</div>
+  <input id="title" aria-label="Titel des Stücks" placeholder="Titel">
+  <div class="tact">
+    <button class="tb" id="bSongs" title="Meine Stücke, neu, importieren"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span class="tx">Stücke</span></button>
+    <button class="tb play" id="bPlay" title="Abspielen / Pause (Leertaste)"><svg id="playIco" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l15 8-15 8z"/></svg><span class="tx" id="playTx">Abspielen</span></button>
+    <button class="tb dim" id="bStop" title="Stopp – zurück auf Anfang (Esc)"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14"/></svg><span class="tx">Stopp</span></button>
+    <button class="tb" id="bExport" title="PDF, Einzelstimmen, MusicXML, MIDI, MP3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg><span class="tx">Export</span></button>
+    <button class="tb" id="bPop" title="Notenblatt in eigenem Fenster öffnen (z. B. für einen zweiten Bildschirm)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M10 3h11v11M21 3l-9 9"/></svg><span class="tx">Fenster</span></button>
+    <button class="tb" id="bHelp" title="Tastenkürzel und Hilfe" aria-label="Hilfe">?</button>
+    <span id="cloud">Lädt …</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <div class="paper"><div id="score"></div><div id="lyrBox"><select id="lyVerse" class="sel1" title="Strophe" style="height:40px"></select><button class="ib" id="lyPrev" title="Vorherige Note (Umschalt+Tab)">‹</button><input id="lyrIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Silbe"><button class="ib" id="lyHy" title="Silbe mit Bindestrich, weiter (-)">-</button><button class="ib" id="lyNext" title="Nächste Note (Leertaste)">›</button><button class="ib" id="lyDone" title="Fertig (Enter)">✓</button></div></div>
+    <div class="stat" id="stat"></div>
+    <div class="pal" id="pal">
+      <div class="vt" id="vtabs"></div>
+      <div class="row">
+        <div class="grp" id="durs"></div>
+        <div class="grp">
+          <button class="ib" id="bDot" title="Punktiert (.)"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="currentColor"/></svg></button>
+          <button class="ib" id="bRest" title="Pause einfügen (0)"><svg viewBox="0 0 24 32" width="18" height="26"><path d="M9 3l6 7-4.5 5 6 7c-3.5-1.4-7 0-4.6 6-5-3.4-4-8.4 1-7l-6-7 5-4.6z" fill="currentColor"/></svg></button>
+          <button class="ib" id="bTie" title="Haltebogen zur nächsten Note (T)"><svg width="24" height="16" viewBox="0 0 24 16"><path d="M2 4c4 10 16 10 20 0" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          <button class="ib txt" id="bChord" title="Akkord-Modus: Töne zur ausgewählten Note hinzufügen (oder Umschalt + Taste)">Akkord</button>
+        </div>
+        <div class="grp"><button class="ib txt" id="bText" title="Liedtext unter die Noten schreiben (Strg+L)">Text</button><button class="ib txt" id="bChSym" title="Akkordsymbole über die Noten schreiben (Strg+K)">C7</button><button class="ib txt" id="bMidi" title="MIDI-Keyboard verbinden">MIDI</button><button class="ib rec" id="bRec" title="Live einspielen (R)"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="currentColor"/></svg></button></div>
+      </div>
+      <div class="row">
+        <div class="grp">
+          <button class="ib" data-acc="1" title="Kreuz (#)">♯</button>
+          <button class="ib" data-acc="-1" title="Be (-)">♭</button>
+          <button class="ib" data-acc="0" title="Auflösungszeichen (=)">♮</button>
+        </div>
+        <div class="grp">
+          <button class="ib" id="bUp" title="Einen Ton höher (Pfeil hoch)">↑</button>
+          <button class="ib" id="bDown" title="Einen Ton tiefer (Pfeil runter)">↓</button>
+          <button class="ib" id="bOU" title="Oktave höher (Strg + Pfeil hoch)">8<small>↑</small></button>
+          <button class="ib" id="bOD" title="Oktave tiefer (Strg + Pfeil runter)">8<small>↓</small></button>
+        </div>
+        <div class="grp">
+          <button class="ib" id="bPrev" title="Vorherige Note (Pfeil links)">‹</button>
+          <button class="ib" id="bNext" title="Nächste Note (Pfeil rechts)">›</button>
+          <button class="ib" id="bDel" title="Löschen (Entf)">⌫</button>
+          <button class="ib" id="bUndo" title="Rückgängig (Strg+Z)">↶</button>
+          <button class="ib" id="bRedo" title="Wiederholen (Strg+Y)">↷</button>
+        </div>
+        <div class="grp">
+          <button class="ib" id="bCopy" title="Auswahl kopieren (Strg+C)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button>
+          <button class="ib" id="bCut" title="Auswahl ausschneiden (Strg+X)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8 16 19 4M16 16 5 4"/></svg></button>
+          <button class="ib" id="bPaste" title="Einfügen hinter der ausgewählten Note (Strg+V)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6M9 15h4"/></svg></button>
+          <button class="ib txt" id="bDup" title="Auswahl direkt dahinter wiederholen (Strg+D)">2×</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="grp"><select id="bDyn" class="sel1" title="Dynamik an der ausgewählten Note"><option value="">Dynamik</option><option>pp</option><option>p</option><option>mp</option><option>mf</option><option>f</option><option>ff</option><option value="-">entfernen</option></select></div>
+        <div class="grp">
+          <button class="ib" id="bCresc" title="Crescendo über die Markierung"><svg width="26" height="14" viewBox="0 0 26 14"><path d="M24 2 2 7l22 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+          <button class="ib" id="bDim" title="Decrescendo über die Markierung"><svg width="26" height="14" viewBox="0 0 26 14"><path d="M2 2l22 5L2 12" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+          <button class="ib" id="bSlur" title="Bogen über die Markierung (S)"><svg width="26" height="14" viewBox="0 0 26 14"><path d="M2 11C6 1 20 1 24 11" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+          <button class="ib txt" id="bTrip" title="Triole (Strg+3): 3 Noten markieren oder 1 Note in drei teilen">3</button>
+        </div>
+        <div class="grp">
+          <button class="ib" data-art="stac" title="Staccato"><svg width="8" height="8"><circle cx="4" cy="4" r="3.2" fill="currentColor"/></svg></button>
+          <button class="ib" data-art="acc" title="Akzent"><svg width="18" height="12" viewBox="0 0 18 12"><path d="M2 2l14 4L2 10" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          <button class="ib" data-art="ten" title="Tenuto"><svg width="18" height="6"><rect x="1" y="1.5" width="16" height="3" fill="currentColor"/></svg></button>
+          <button class="ib" data-art="ferm" title="Fermate"><svg width="24" height="16" viewBox="0 0 24 16"><path d="M2 14C2 3 22 3 22 14" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+        </div>
+      </div>
+      <div class="pianobar">
+        <div class="octv"><button class="ib" id="kUp" title="Klaviatur eine Oktave höher">+</button><span id="kLbl">C4</span><button class="ib" id="kDn" title="Klaviatur eine Oktave tiefer">−</button></div>
+        <div class="pianowrap"><div class="piano" id="piano"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <div class="tabs" role="tablist">
+        <button class="on" data-tab="tSong">Stück</button><button data-tab="tVoice">Stimme</button><button data-tab="tBar">Takt</button><button data-tab="tPrac">Üben</button><button data-tab="tKeys">MIDI</button>
+      </div>
+      <div id="tSong">
+        <label class="f">Untertitel<input id="fSub" placeholder="optional"></label>
+        <label class="f">Komponist / Text<input id="fComp" placeholder="optional"></label>
+        <label class="f">Fußzeile im PDF<input id="fFoot" placeholder="z. B. © 2026 Tobias Weidner"></label>
+        <div class="two">
+          <label class="f">Taktart<select id="fMeter"></select></label>
+          <label class="f">Tonart<select id="fKey"></select></label>
+          <label class="f">Tempo (Viertel/min)<input id="fTempo" type="number" min="20" max="300" inputmode="numeric"></label>
+          <label class="f">Auftakt<select id="fPick"></select></label>
+          <label class="f">Takte pro Zeile<select id="fPer"></select></label>
+          <label class="f">Taktzahlen<select id="fNum"><option value="line">am Zeilenanfang</option><option value="all">an jedem Takt</option><option value="none">keine</option></select></label>
+          <label class="f">Notengröße im PDF<select id="fScale"><option value="80">80 %</option><option value="90">90 %</option><option value="100">100 %</option><option value="110">110 %</option><option value="120">120 %</option><option value="135">135 %</option></select></label>
+          <label class="f">Papier<select id="fLand"><option value="0">A4 hochkant</option><option value="1">A4 quer</option></select></label>
+          <label class="f">Schrift Liedtext<select id="fLyrSz"><option value="9">9 pt</option><option value="10">10 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="13" selected>13 pt</option><option value="14">14 pt</option><option value="15">15 pt</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option><option value="22">22 pt</option><option value="24">24 pt</option></select></label>
+          <label class="f">Schrift Akkordsymbole<select id="fChSz"><option value="9">9 pt</option><option value="10">10 pt</option><option value="11">11 pt</option><option value="12">12 pt</option><option value="13" selected>13 pt</option><option value="14">14 pt</option><option value="15">15 pt</option><option value="16">16 pt</option><option value="18">18 pt</option><option value="20">20 pt</option><option value="22">22 pt</option><option value="24">24 pt</option></select></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="fChordPlay">Akkordsymbole beim Abspielen mitspielen</label>
+        <div class="row" style="margin-top:8px"><button class="btn" id="bTransp">Transponieren …</button><button class="btn" id="bAbc">ABC-Text kopieren</button></div>
+        <p class="hint" style="margin-top:10px">Takte und Taktstriche setzt das Notenpult automatisch. Wiederholungen, Tonart- und Taktwechsel, Umbrüche und Studierbuchstaben stellst du im Reiter „Takt“ ein.</p>
+      </div>
+      <div id="tVoice" hidden>
+        <label class="f">Name der Stimme<input id="vName"></label>
+        <div class="two">
+          <label class="f">Schlüssel<select id="vClef">
+            <option value="treble">Violinschlüssel</option><option value="bass">Bassschlüssel</option><option value="alto">Altschlüssel</option><option value="tenor">Tenorschlüssel</option><option value="treble-8">Violin oktaviert (Tenor)</option>
+          </select></label>
+          <label class="f">Instrument<select id="vInst"></select></label>
+          <label class="f">Klammer<select id="vGrp"><option value="">keine</option><option value="chor">Chor (eckig)</option><option value="klavier">Klavier (geschweift)</option></select></label>
+          <label class="f">Notensystem<select id="vJoin"><option value="0">eigenes System</option><option value="1">mit Stimme davor (Hals unten)</option></select></label>
+        </div>
+        <div class="row" style="align-items:flex-end;gap:8px"><label class="f" style="flex:1;margin:0">Liedtext – Strophe<select id="vVerse"></select></label><button class="btn" id="vVerseAdd" title="Weitere Strophe">+ Strophe</button><button class="btn dan" id="vVerseDel" title="Diese Strophe löschen">✕</button></div>
+        <label class="f" style="margin-top:8px"><textarea id="vLyr" placeholder="Al-le mei-ne Ent-chen …"></textarea></label>
+        <p class="hint">Silben mit Bindestrich trennen, Wörter mit Leerzeichen. <kbd>_</kbd> verlängert die letzte Silbe, <kbd>*</kbd> überspringt eine Note. Bequemer: Knopf „Text“ und direkt unter die Noten schreiben.</p>
+        <div class="row"><button class="btn" id="vAdd">+ Stimme</button><button class="btn" id="vUpB" title="Stimme nach oben">↑</button><button class="btn" id="vDnB" title="Stimme nach unten">↓</button><button class="btn dan" id="vDel">Entfernen</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="vSplit" title="Bei Akkorden: unterster Ton wandert in eine neue Stimme">Untere Töne → neue Stimme</button><button class="btn" id="vMerge" title="Nächste Stimme als Akkordtöne hinzufügen (gleicher Rhythmus nötig)">Mit nächster zusammenführen</button></div>
+      </div>
+      <div id="tBar" hidden>
+        <p class="hint" id="barHint">Wähle eine Note – die Einstellungen gelten für ihren Takt.</p>
+        <div id="barForm">
+          <label class="chk"><input type="checkbox" id="bRs">Wiederholung beginnt hier <b>|:</b></label>
+          <label class="chk"><input type="checkbox" id="bRe">Wiederholung endet nach diesem Takt <b>:|</b></label>
+          <div class="two">
+            <label class="f">Klammer<select id="bVol"><option value="">keine</option><option value="1">1. Klammer</option><option value="2">2. Klammer</option></select></label>
+            <label class="f">Studierbuchstabe<input id="bReh" maxlength="4" placeholder="z. B. A"></label>
+            <label class="f">Tonart ab hier<select id="bKey"></select></label>
+            <label class="f">Taktart ab hier<select id="bMeter"></select></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="bBrk">Neue Zeile ab diesem Takt</label>
+          <label class="chk"><input type="checkbox" id="bPg">Neue Seite ab diesem Takt (PDF)</label>
+          <div class="row" style="margin-top:8px"><button class="btn" id="bInsB">Leeren Takt davor</button><button class="btn" id="bInsA">Leeren Takt danach</button><button class="btn dan" id="bDelBar">Takt löschen</button></div>
+          <p class="hint" style="margin-top:8px">Takte einfügen und löschen wirkt auf alle Stimmen.</p>
+        </div>
+      </div>
+      <div id="tPrac" hidden>
+        <div class="rng"><span>Tempo <b id="pFacV">100 %</b></span><span></span><input type="range" id="pFac" min="40" max="160" step="5" style="grid-column:1/-1"></div>
+        <label class="chk"><input type="checkbox" id="pMetro">Metronom</label>
+        <label class="chk"><input type="checkbox" id="pCount">Einzähler (1 Takt vorher)</label>
+        <div class="rng"><span>Metronom-Lautstärke</span><span></span><input type="range" id="pMetroV" min="0" max="150" style="grid-column:1/-1"></div>
+        <div class="sec"><h3>Abschnitt wiederholen</h3>
+          <label class="chk"><input type="checkbox" id="pLoop">Schleife von Takt <input type="number" id="pFrom" min="0" style="width:64px;font-size:15px;padding:4px"> bis <input type="number" id="pTo" min="0" style="width:64px;font-size:15px;padding:4px"></label>
+          <button class="btn" id="pLoopSel">Markierte Takte übernehmen</button>
+        </div>
+        <div class="sec"><h3>Klang</h3>
+          <label class="f">Klangqualität<select id="pHq"><option value="1">Hochwertig (SoundFont, mit Hall)</option><option value="0">Einfach (schnell, wenig Speicher)</option></select></label>
+          <div class="rng" style="margin-top:8px"><span>Raumhall</span><b id="pHallV"></b><input type="range" id="pHall" min="0" max="100" style="grid-column:1/-1"></div>
+          <p class="hint" id="pHqInfo" style="margin-top:6px"></p>
+        </div>
+        <div class="sec"><h3>Mischpult</h3>
+          <div class="rng"><span>Gesamtlautstärke</span><b id="pMasterV"></b><input type="range" id="pMaster" min="0" max="200" style="grid-column:1/-1"></div>
+          <div class="mix" id="mixer"></div>
+          <p class="hint" style="margin-top:8px"><b>M</b> = stumm, <b>S</b> = nur diese Stimme. Mit dem MiniLab: Drehregler 1–8 = Stimmen, Fader 1 = Gesamtlautstärke.</p>
+        </div>
+      </div>
+      <div id="tKeys" hidden>
+        <div class="midi">
+          <h3>MIDI-Keyboard</h3>
+          <div class="row"><button class="btn pri" id="mConn">Verbinden</button><span id="mStat" class="hint" style="margin:0"><span class="dotl"></span>nicht verbunden</span></div>
+          <label class="f" style="margin:0">Gerät<select id="mDev"><option value="">–</option></select></label>
+          <label class="chk"><input type="checkbox" id="mStep" checked>Gespielte Tasten als Noten eintragen</label>
+          <label class="chk"><input type="checkbox" id="mDisp">Pad-Modus im MiniLab-Display und mit Pad-Farben anzeigen</label>
+          <p class="hint" style="margin:0" id="mDispHint">Dafür am MiniLab das DAW-Programm wählen: <b>Shift + Pad 3</b>. Wenn etwas nicht wie gewohnt funktioniert, Häkchen entfernen.</p>
+          <p class="hint" style="margin:0">Notenwert vorher wählen (Leiste oder Pads). Gleichzeitig gehaltene Tasten werden ein Akkord.</p>
+        </div>
+        <div class="sec" style="border:0;margin-top:0;padding-top:0"><h3>Pads <span class="padmode" id="padMode">Notenwerte</span></h3>
+          <p class="hint" id="padHelp"></p>
+          <p class="hint">Der große Drehregler (drehen oder drücken) schaltet zwischen <b>Notenwerte</b> und <b>Befehle</b> um.</p>
+        </div>
+        <div class="sec"><h3>Live einspielen</h3>
+          <label class="f">Raster (worauf gerundet wird)<select id="rGrid"><option value="12">Achtel</option><option value="6">Sechzehntel</option><option value="24">Viertel</option><option value="8">Achtel-Triolen (gerundet)</option></select></label>
+          <p class="hint">● drücken (oder <kbd>R</kbd>): ein Takt Einzähler, dann zum Metronom spielen. Die anderen Stimmen spielen mit. Stopp mit ● oder Leertaste – die Töne werden auf das Raster gerundet und eingetragen.</p>
+        </div>
+        <div class="sec"><h3>Drehregler</h3>
+          <label class="f">Sendeart<select id="kMode"><option value="auto">automatisch erkennen</option><option value="abs">absolut (0–127)</option><option value="c64">relativ um 64 (63 runter, 65 hoch)</option><option value="c0">relativ um 0 (127 runter, 1 hoch)</option></select></label>
+          <div class="hint" style="margin:0">Letzte Signale vom MiniLab:</div><div id="mMon" class="path" style="min-height:2.6em;font-family:ui-monospace,Consolas,monospace">–</div>
+        </div>
+        <div class="sec"><h3>Zuordnung (Anlernen)</h3><div class="maptab" id="mapTab"></div>
+          <div class="row" style="margin-top:8px"><button class="btn" id="mapReset">Werkseinstellung MiniLab 3</button></div></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="ov" id="ovSongs"><div class="dlg" role="dialog" aria-label="Meine Stücke">
+  <h2>Meine Stücke</h2>
+  <div id="folderBox" class="sec" style="border:0;margin:0 0 10px;padding:0" hidden><div class="path" id="folderPath"></div><div class="row" style="margin-top:6px"><button class="btn" id="fChoose">Ordner wählen …</button><button class="btn" id="fShow">Ordner öffnen</button></div></div>
+  <div class="hint">Neues Stück anlegen</div>
+  <div class="tpl">
+    <button data-tpl="melody">Melodie<span>1 System</span></button>
+    <button data-tpl="piano">Klavier<span>Violin- + Bass</span></button>
+    <button data-tpl="song">Lied + Klavier<span>Gesang, Klavier</span></button>
+    <button data-tpl="satb">Chor SATB<span>4 Systeme</span></button>
+    <button data-tpl="satbp">Chor SATB + Klavier<span>4 Systeme + Klavier</span></button>
+    <button data-tpl="satb2">Chor SA/TB<span>2 Systeme</span></button>
+    <button data-tpl="satb2p">Chor SA/TB + Klavier<span>2 Systeme + Klavier</span></button>
+    <label class="btn" style="display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:64px;border-radius:10px;font-weight:600;font-size:13.5px;cursor:pointer">Importieren<span style="font-weight:400;font-size:12px;color:var(--mute)">MusicXML, .mxl</span><input type="file" id="fImport" accept=".musicxml,.xml,.mxl,.json,.notenpult,.zip" hidden></label>
+  </div>
+  <div id="songList"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Schließen</button></div>
+</div></div>
+
+<div class="ov" id="ovExport"><div class="dlg" role="dialog" aria-label="Export">
+  <h2>Export</h2>
+  <div class="opts">
+    <label class="opt"><input type="radio" name="ex" value="pdf" checked><div><b>Partitur als PDF</b><span>Alle Stimmen, zum Drucken und Verteilen</span></div></label>
+    <label class="opt"><input type="radio" name="ex" value="parts"><div><b>Einzelstimmen als PDF</b><span>Jede Stimme ein eigenes PDF (Klavier bleibt zusammen) <select id="exPart" class="sel1" style="height:36px;margin-top:6px"></select></span></div></label>
+    <label class="opt"><input type="radio" name="ex" value="mxl"><div><b>MusicXML</b><span>Für Flat, MuseScore, Sibelius, Finale, Dorico …</span></div></label>
+    <label class="opt"><input type="radio" name="ex" value="mid"><div><b>MIDI-Datei</b><span>Für DAWs und andere Musiksoftware</span></div></label>
+    <label class="opt"><input type="radio" name="ex" value="mp3"><div><b>Übedateien (MP3)</b><span>Gesamtaufnahme plus je Stimme eine Datei, in der diese Stimme laut ist <label class="chk" style="min-height:28px"><input type="checkbox" id="exCount" checked>mit Einzähler</label><label class="chk" style="min-height:28px"><input type="checkbox" id="exSlow">im Übe-Tempo (Reiter „Üben“)</label></span></div></label>
+    <label class="opt"><input type="radio" name="ex" value="json"><div><b>Notenpult-Datei</b><span>Zum Weitergeben oder Öffnen auf dem Handy</span></div></label>
+  </div>
+  <div class="prog" id="exProg" hidden><i></i></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="exGo">Exportieren</button></div>
+</div></div>
+
+<div class="ov" id="ovTransp"><div class="dlg" role="dialog" aria-label="Transponieren">
+  <h2>Transponieren</h2>
+  <label class="f">Intervall<select id="trInt"></select></label>
+  <label class="f">Bereich<select id="trRange"><option value="all">Ganzes Stück (alle Stimmen)</option><option value="voice">Aktuelle Stimme</option><option value="sel">Markierte Noten</option></select></label>
+  <label class="chk"><input type="checkbox" id="trKey" checked>Tonart mit ändern (nur ganzes Stück)</label>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="trGo">Transponieren</button></div>
+</div></div>
+
+<div class="ov" id="ovQR"><div class="dlg" role="dialog" aria-label="Aufs Handy" style="width:min(420px,100%);text-align:center">
+  <h2>Notenpult aufs Handy</h2>
+  <div id="qrBox" style="background:#fff;display:inline-block;padding:12px;border-radius:10px;margin:4px auto 10px"></div>
+  <div class="path" id="qrUrl" style="word-break:break-all;margin-bottom:10px"></div>
+  <div style="text-align:left;font-size:13.5px;line-height:1.5">
+    <b>So geht's:</b><br>
+    1. Code mit der Handy-Kamera scannen und den Link in <b>Chrome</b> öffnen.<br>
+    2. Chrome-Menü ⋮ → <b>„Zum Startbildschirm hinzufügen“</b> bzw. „App installieren“.<br>
+    3. Stücke holen: <b>Stücke → Importieren</b> und in der Dateiauswahl OneDrive → Noten-Ordner wählen (.notenpult oder MusicXML).<br>
+    4. Zurück zum PC: <b>Export → Notenpult-Datei</b>. Die Datei landet unter „Downloads“; in der OneDrive-App mit <b>+ → Hochladen</b> in den Noten-Ordner legen. PDFs und MP3s kannst du direkt teilen.
+  </div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="qrCopy">Link kopieren</button><button class="btn" data-close>Schließen</button></div>
+</div></div>
+
+<div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 h</small></h2>
+  <div class="row" style="margin:0 0 10px"><button class="btn" id="bQR">📱 Notenpult aufs Handy (QR-Code)</button></div>
+  <div class="keys">
+    <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>
+    <kbd>7 6 5 4 3 2</kbd><span>Ganze, Halbe, Viertel, Achtel, 16tel, 32tel</span>
+    <kbd>.</kbd><span>Punktierung</span>
+    <kbd>Pausen</kbd><span>über die Pads 5–8 oder den Pausen-Knopf</span>
+    <kbd>#</kbd><span>Kreuz, <kbd>-</kbd> Be, <kbd>=</kbd> Auflösung</span>
+    <kbd>↑ ↓</kbd><span>Ton höher / tiefer, <kbd>Strg + ↑ ↓</kbd> Oktave</span>
+    <kbd>← →</kbd><span>Note auswählen, mit <kbd>Umschalt</kbd> mehrere</span>
+    <kbd>Rechtsklick</kbd><span>Markieren und Menü; weiterer Rechtsklick erweitert</span>
+    <kbd>Esc</kbd><span>Bearbeiten beenden, weiter eingeben</span>
+    <kbd>Strg + C / X / V</kbd><span>Kopieren / Ausschneiden / Einfügen</span>
+    <kbd>Strg + D</kbd><span>Markierung direkt dahinter wiederholen</span>
+    <kbd>Strg + L</kbd><span>Liedtext schreiben (Leertaste = nächstes Wort, <kbd>-</kbd> = nächste Silbe)</span>
+    <kbd>Strg + K</kbd><span>Akkordsymbole schreiben</span>
+    <kbd>Strg + 3</kbd><span>Triole</span>
+    <kbd>S</kbd><span>Bogen über die Markierung</span>
+    <kbd>T</kbd><span>Haltebogen</span>
+    <kbd>R</kbd><span>Live einspielen starten / stoppen</span>
+    <kbd>Entf</kbd><span>Löschen – es bleibt eine rot markierte Lücke; nochmal Entf schließt sie</span>
+    <kbd>Strg + Z / Y</kbd><span>Rückgängig / Wiederholen</span>
+    <kbd>Leertaste</kbd><span>Abspielen / Pause – <kbd>Esc</kbd> Stopp (zurück auf Anfang)</span>
+  </div>
+  <p class="hint" style="margin-top:12px"><b>Notenlänge ändern:</b> Note anklicken, dann Notenwert oder Zahlentaste. <b>Mehrere Noten:</b> Umschalt + Klick oder Rechtsklick. <b>Flat:</b> Export → MusicXML, in Flat „Import“. Umgekehrt in Flat als MusicXML exportieren und unter „Stücke → Importieren“ öffnen.</p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Schließen</button></div>
+</div></div>
+
+<div class="ov" id="ovAsk"><div class="dlg" role="dialog" aria-label="Bestätigen">
+  <h2 id="askT">Sicher?</h2><p id="askP"></p>
+  <div class="row" style="justify-content:flex-end"><button class="btn" id="askNo">Abbrechen</button><button class="btn pri" id="askYes">Löschen</button></div>
+</div></div>
+
+<div id="ctx" role="menu"><div class="h" id="ctxH"></div>
+  <button data-c="copy">Kopieren<span>Strg+C</span></button><button data-c="cut">Ausschneiden<span>Strg+X</span></button>
+  <button data-c="paste">Dahinter einfügen<span>Strg+V</span></button><button data-c="dup">Direkt dahinter wiederholen<span>Strg+D</span></button>
+  <hr><button data-c="text">Text eingeben<span>Strg+L</span></button><button data-c="chsym">Akkordsymbol<span>Strg+K</span></button>
+  <button data-c="slur">Bogen<span>S</span></button><button data-c="trip">Triole<span>Strg+3</span></button><button data-c="transp">Transponieren …<span></span></button>
+  <hr><button data-c="loop">Takte in Schleife üben<span></span></button><button data-c="insbar">Leeren Takt davor einfügen<span></span></button><button data-c="none">Markierung aufheben<span>Esc</span></button>
+  <hr><button data-c="del" class="dan">Löschen<span>Entf</span></button></div>
+<div id="toast" role="status"></div>
+<div id="pdfbox" aria-hidden="true"></div>
+
+<script src="lib/abcjs-basic-min.js"></script>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/lame.min.js"></script>
+<script src="js/core.js"></script>
+<script src="lib/spessa.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/sf.js"></script>
+<script src="js/io.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
