@@ -1,5 +1,5 @@
 /* Notenpult – Service Worker der Handy-Web-App: offline nutzbar, Teilen-Ziel */
-const V='np-h1',SHELL=['./','index.html','manifest.webmanifest','js/core.js','js/audio.js','js/sf.js','js/io.js','js/ui.js',
+const V='np-h2',SHELL=['./','index.html','manifest.webmanifest','js/core.js','js/audio.js','js/sf.js','js/io.js','js/ui.js','js/od.js',
  'lib/abcjs-basic-min.js','lib/jspdf.umd.min.js','lib/jszip.min.js','lib/lame.min.js','lib/qrcode.js','lib/spessa.js','lib/spessasynth_processor.min.js',
  'icons/icon-192.png','icons/icon-512.png','sf2/acoustic_grand_piano.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

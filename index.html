@@ -10,6 +10,7 @@
 /* Handy-Web-App (GitHub Pages / lokaler Test): eigene Dateien, Service Worker */
 window.NP_PWA=!window.npfs&&/^https?:$/.test(location.protocol)&&/(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname);
 window.NP_URL='https://dertobi74.github.io/notenpult/';
+window.NP_MS_CLIENT=''; /* Anwendungs-ID der Microsoft-App-Registrierung (OneDrive) */
 if(window.NP_PWA){document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">');
   if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
@@ -348,6 +349,7 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
 
 <div class="ov" id="ovSongs"><div class="dlg" role="dialog" aria-label="Meine Stücke">
   <h2>Meine Stücke</h2>
+  <div id="odBox" class="sec" style="border:0;margin:0 0 10px;padding:0" hidden></div>
   <div id="folderBox" class="sec" style="border:0;margin:0 0 10px;padding:0" hidden><div class="path" id="folderPath"></div><div class="row" style="margin-top:6px"><button class="btn" id="fChoose">Ordner wählen …</button><button class="btn" id="fShow">Ordner öffnen</button></div></div>
   <div class="hint">Neues Stück anlegen</div>
   <div class="tpl">
@@ -386,11 +388,19 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="trGo">Transponieren</button></div>
 </div></div>
 
+<div class="ov" id="ovOD"><div class="dlg" role="dialog" aria-label="OneDrive-Ordner wählen">
+  <h2>OneDrive-Ordner wählen</h2>
+  <div class="path" id="odPath" style="margin-bottom:8px"></div>
+  <div id="odList" style="max-height:50vh;overflow:auto"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px;flex-wrap:wrap"><button class="btn" id="odNew">Neuer Ordner</button><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="odHere">Diesen Ordner verwenden</button></div>
+</div></div>
+
 <div class="ov" id="ovQR"><div class="dlg" role="dialog" aria-label="Aufs Handy" style="width:min(420px,100%);text-align:center">
-  <h2>Notenpult aufs Handy</h2>
+  <h2 id="qrT">Notenpult aufs Handy</h2>
+  <div class="path" id="qrP" hidden style="text-align:left;margin-bottom:8px"></div>
   <div id="qrBox" style="background:#fff;display:inline-block;padding:12px;border-radius:10px;margin:4px auto 10px"></div>
   <div class="path" id="qrUrl" style="word-break:break-all;margin-bottom:10px"></div>
-  <div style="text-align:left;font-size:13.5px;line-height:1.5">
+  <div id="qrHow" style="text-align:left;font-size:13.5px;line-height:1.5">
     <b>So geht's:</b><br>
     1. Code mit der Handy-Kamera scannen und den Link in <b>Chrome</b> öffnen.<br>
     2. Chrome-Menü ⋮ → <b>„Zum Startbildschirm hinzufügen“</b> bzw. „App installieren“.<br>
@@ -455,5 +465,6 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
 <script src="js/sf.js"></script>
 <script src="js/io.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/od.js"></script>
 </body>
 </html>

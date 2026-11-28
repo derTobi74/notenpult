@@ -441,7 +441,7 @@ function onKey(e){
 let db=null,coll=null,saveT=null,writing={},again={};const files=new Map();
 function setCloud(t){$('cloud').textContent=t}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(isApp?{current:store.current}:store))}catch(e){}}
-function saveSoon(){store.songs[song.id]=song;store.current=song.id;clearTimeout(saveT);saveT=setTimeout(()=>{saveLocal();isApp?appSave(song):push(song)},800)}
+function saveSoon(){store.songs[song.id]=song;store.current=song.id;clearTimeout(saveT);saveT=setTimeout(()=>{saveLocal();if(isApp)appSave(song);else{push(song);if(window.OD)OD.save(song)}},800)}
 async function appSave(s){
   try{const want=safeName(s.title)+'.notenpult';let name=files.get(s.id);
     if(name!==want){let cand=want,n=2;const taken=()=>[...files.entries()].some(([id,f])=>id!==s.id&&f.toLowerCase()===cand.toLowerCase());while(taken())cand=safeName(s.title)+' ('+(n++)+').notenpult';
@@ -476,7 +476,7 @@ async function pull(){
 function listSongs(){
   const arr=Object.values(store.songs).sort((a,b)=>(b.updated||0)-(a.updated||0));
   $('songList').innerHTML=arr.map(s=>{const n=s.voices.reduce((a,v)=>a+v.ev.length,0);const dt=new Date(s.updated||0);
-    return'<div class="song'+(s.id===song.id?' cur':'')+'"><div class="n"><b>'+esc(s.title||'Ohne Titel')+'</b><span>'+n+' Noten · '+dt.toLocaleDateString('de-DE')+' '+dt.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+'</span></div>'+
+    return'<div class="song'+(s.id===song.id?' cur':'')+'"><div class="n"><b>'+(window.OD&&OD.has(s.id)?'☁ ':'')+esc(s.title||'Ohne Titel')+'</b><span>'+n+' Noten · '+dt.toLocaleDateString('de-DE')+' '+dt.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+'</span></div>'+
     '<button class="btn" data-open="'+esc(s.id)+'">Öffnen</button><button class="btn" data-dup="'+esc(s.id)+'" title="Kopie anlegen">Kopie</button><button class="btn dan" data-del="'+esc(s.id)+'" title="Löschen">✕</button></div>'}).join('');
 }
 function openSong(id){stop();song=store.songs[id];store.current=id;cv=0;sel=song.voices[0].ev.length-1;editSel=false;selA=null;undo=[];redo=[];curVerse=0;saveLocal();renderAll();close()}
@@ -485,17 +485,17 @@ function addSong(s,openIt){store.songs[s.id]=s;if(openIt)openSong(s.id);saveSoon
 $('bSongs').onclick=async()=>{
   if(isApp){$('folderBox').hidden=false;$('folderPath').textContent='Ordner: '+(await npfs.getDir())}
   listSongs();$('ovSongs').classList.add('on');
-  if(isApp){try{const fresh=await appLoad();Object.assign(store.songs,fresh);listSongs()}catch(e){}}else{try{if(await pull())listSongs()}catch(e){}}
+  if(isApp){try{const fresh=await appLoad();Object.assign(store.songs,fresh);listSongs()}catch(e){}}else{try{if(await pull())listSongs()}catch(e){}if(window.OD)OD.onSongs().then(c=>{if(c)listSongs()})}
 };
 $('ovSongs').onclick=e=>{
   if(e.target===$('ovSongs')||e.target.closest('[data-close]'))return close();
   const t=e.target.closest('[data-tpl]');if(t){addSong(tpl(t.dataset.tpl),true);return}
   const o=e.target.closest('[data-open]');if(o)return openSong(o.dataset.open);
-  const d=e.target.closest('[data-dup]');if(d){const s=clone(store.songs[d.dataset.dup]);s.id=uid();s.title=(s.title||'Stück')+' (Kopie)';s.updated=Date.now();store.songs[s.id]=s;isApp?appSave(s):(saveLocal(),push(s));listSongs();return}
+  const d=e.target.closest('[data-dup]');if(d){const s=clone(store.songs[d.dataset.dup]);s.id=uid();s.title=(s.title||'Stück')+' (Kopie)';s.updated=Date.now();store.songs[s.id]=s;isApp?appSave(s):(saveLocal(),push(s),window.OD&&OD.save(s));listSongs();return}
   const x=e.target.closest('[data-del]');if(x){const s=store.songs[x.dataset.del];
-    ask('Stück löschen?','„'+(s.title||'Ohne Titel')+'“ wird '+(isApp?'in den Papierkorb verschoben.':'auf allen Geräten gelöscht.'),'Löschen',async()=>{
+    ask('Stück löschen?','„'+(s.title||'Ohne Titel')+'“ wird '+(isApp?'in den Papierkorb verschoben.':window.OD&&OD.has(s.id)?'im OneDrive-Ordner gelöscht (OneDrive-Papierkorb) – auch für alle, die den Ordner nutzen.':'auf allen Geräten gelöscht.'),'Löschen',async()=>{
       delete store.songs[s.id];
-      if(isApp){const f=files.get(s.id);if(f){try{await npfs.trash(f)}catch(e){}files.delete(s.id)}}else{saveLocal();if(coll){try{await coll.doc(s.id).delete()}catch(e){}}}
+      if(isApp){const f=files.get(s.id);if(f){try{await npfs.trash(f)}catch(e){}files.delete(s.id)}}else{if(window.OD&&OD.has(s.id))await OD.remove(s.id);saveLocal();if(coll){try{await coll.doc(s.id).delete()}catch(e){}}}
       if(s.id===song.id){const rest=Object.values(store.songs);const n=rest.length?rest.sort((a,b)=>b.updated-a.updated)[0]:tpl('melody');store.songs[n.id]=n;openSong(n.id);saveSoon()}
       listSongs();$('ovSongs').classList.add('on')})}
 };
@@ -508,10 +508,12 @@ async function importFile(f){
 $('fImport').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs)await importFile(f)};
 if(window.NP_PWA){$('fImport').removeAttribute('accept');$('fImport').multiple=true}
 /* ---------- QR-Code: Notenpult aufs Handy ---------- */
-function showQR(){const url=window.NP_URL;try{const q=qrcode(0,'M');q.addData(url);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});const sv=$('qrBox').querySelector('svg');if(sv){sv.style.width='240px';sv.style.height='240px'}}catch(e){$('qrBox').textContent='QR-Code nicht verfügbar'}
+function showQR(){showQRFor(window.NP_URL)}
+let qrLink='';
+function showQRFor(url,title,text){qrLink=url;$('qrT').textContent=title||'Notenpult aufs Handy';$('qrP').hidden=!text;$('qrP').textContent=text||'';$('qrHow').hidden=!!title;try{const q=qrcode(0,'M');q.addData(url);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});const sv=$('qrBox').querySelector('svg');if(sv){sv.style.width='240px';sv.style.height='240px'}}catch(e){$('qrBox').textContent='QR-Code nicht verfügbar'}
   $('qrUrl').textContent=url;close();$('ovQR').classList.add('on')}
 $('bQR').onclick=showQR;
-$('qrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(window.NP_URL);toast('Link kopiert')}catch(e){toast(window.NP_URL)}};
+$('qrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(qrLink);toast('Link kopiert')}catch(e){toast(qrLink)}};
 $('fChoose').onclick=async()=>{const d=await npfs.pickDir();if(!d)return;$('folderPath').textContent='Ordner: '+d;const fresh=await appLoad();
   if(!Object.keys(fresh).length){for(const s of Object.values(store.songs))await appSave(s);Object.assign(fresh,store.songs)}
   store.songs=fresh;if(!store.songs[song.id])addSong(song,false);listSongs()};
