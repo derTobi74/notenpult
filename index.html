@@ -330,8 +330,8 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
           <button class="btn" id="pLoopSel">Markierte Takte übernehmen</button>
         </div>
         <div class="sec"><h3>Anzeige</h3>
-          <label class="f">Takte pro Zeile – höchstens (nur auf diesem Gerät)<select id="pPer"><option value="0">automatisch (passend zur Bildschirmbreite)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select></label>
-          <p class="hint" style="margin-top:6px">Ändert nur die Anzeige hier, nicht das Stück und nicht das PDF. Sehr volle Takte rutschen trotzdem in die nächste Zeile, damit nichts gequetscht wird.</p>
+          <label class="f">Takte pro Zeile (nur auf diesem Gerät)<select id="pPer"><option value="0">automatisch (passend zur Bildschirmbreite)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select></label>
+          <p class="hint" style="margin-top:6px">Ändert nur die Anzeige hier, nicht das Stück und nicht das PDF. „automatisch“ verteilt die Takte so, dass nichts gequetscht wird. Bei einer festen Zahl stehen genau so viele Takte in jeder Zeile – sind sie sehr voll, werden die Noten dafür kleiner gezeichnet.</p>
         </div>
         <div class="sec"><h3>Klang</h3>
           <label class="f">Klangqualität<select id="pHq"><option value="1">Hochwertig (SoundFont, mit Hall)</option><option value="0">Einfach (schnell, wenig Speicher)</option></select></label>
@@ -437,7 +437,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 s</small></h2>
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 t</small></h2>
   <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>
