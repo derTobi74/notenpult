@@ -16,12 +16,33 @@ const lyrAdj=()=>{const z=(song.lay&&song.lay.lyr)||13;return z>=22?2:z>=16?1:0}
 /* Takte pro Zeile: Geräte-Einstellung (Reiter Üben → Anzeige) vor der Einstellung im Stück, sonst automatisch */
 let viewPer=0;try{viewPer=+localStorage.getItem('notenpult.viewPer')||0}catch(e){}
 const perLineNow=()=>viewPer||song.perLine||Math.max(1,(scoreEl.clientWidth<560?2:scoreEl.clientWidth<900?3:4)-lyrAdj());
+/* Zeilen, die trotz Schätzung zu breit werden (z. B. viel Liedtext), werden nach dem Zeichnen geteilt */
+let brkCache={key:'',set:new Set()};
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{try{if(build)render()}catch(e){}});
+function lineOverflow(sw){
+  const sv=scoreEl.querySelector('svg');if(!sv||!build)return[];const vb=sv.viewBox&&sv.viewBox.baseVal;const cw=sv.getBoundingClientRect().width;if(!vb||!vb.width||!cw)return[];
+  const sc=vb.width/cw,out=[];
+  /* abcjs zählt auch Titel-/Textzeilen mit: Notenzeilen = Zeilennummern, die Notenlinien haben */
+  const W=new Map();sv.querySelectorAll('.abcjs-staff').forEach(e=>{const m=/abcjs-l(\d+)/.exec(e.getAttribute('class')||'');if(!m)return;const q=e.getBoundingClientRect();const o=W.get(+m[1])||{l:1e9,r:-1e9};o.l=Math.min(o.l,q.left);o.r=Math.max(o.r,q.right);W.set(+m[1],o)});
+  const ks=[...W.keys()].sort((a,b)=>a-b);
+  /* Liedtext, der sich überlappt, zählt auch als zu eng */
+  const LY=new Map();sv.querySelectorAll('.abcjs-lyric').forEach(e=>{const m=/abcjs-l(\d+)/.exec(e.getAttribute('class')||'');if(!m)return;const q=e.getBoundingClientRect();if(!q.width)return;(LY.get(+m[1])||LY.set(+m[1],[]).get(+m[1])).push({top:q.top,left:q.left,right:q.right,hy:/[-–]\s*$/.test(e.textContent||'')})});
+  const crowded=k=>{const a=(LY.get(k)||[]).slice().sort((x,y)=>Math.round(x.top)-Math.round(y.top)||x.left-y.left);for(let i=1;i<a.length;i++)if(Math.abs(a[i].top-a[i-1].top)<3&&!a[i-1].hy&&a[i].left-a[i-1].right<2.5)return true;return false};
+  /* rechter Rand aller Zeichen einer Zeile (Noten, Text, Taktstriche) */
+  const R=new Map();sv.querySelectorAll('[class*="abcjs-l"]').forEach(e=>{const c=e.getAttribute('class')||'';if(c.indexOf('abcjs-staff')>=0)return;const m=/abcjs-l(\d+)/.exec(c);if(!m)return;const q=e.getBoundingClientRect();if(!q.width)return;R.set(+m[1],Math.max(R.get(+m[1])||-1e9,q.right))});
+  build.lines.forEach((lb,li)=>{const k=ks[li],o=W.get(k);if(!o||lb.length<2)return;const wd=(o.r-o.l)*sc,rr=R.get(k)||o.r,over=(rr-o.r)*sc;
+    if(wd>sw*1.03+8||over>4)out.push({lb,wd:Math.max(wd,sw+over)});else if(crowded(k))out.push({lb,wd:sw*lb.length/(lb.length-1)})});
+  return out}
 function render(scroll){
   const w=scoreEl.clientWidth||700,sw=Math.max(420,Math.min(1000,w-30));let vis;
-  const hasLyr=song.voices.some(v=>(v.lyr&&String(v.lyr).trim())||(v.verses&&v.verses.some&&v.verses.some(x=>x&&String(x).trim())));
-  build=makeABC(song,{perLine:perLineNow(),maxW:viewPer?0:sw,colW:hasLyr?26:20});
-  try{vis=ABCJS.renderAbc(scoreEl,build.abc,{add_classes:true,responsive:'resize',staffwidth:sw,clickListener:onClick,selectionColor:'#d1204f',paddingtop:6,paddingbottom:14,paddingleft:8,paddingright:8,
-    format:{titlefont:'"DM Serif Display",Georgia,serif 22',subtitlefont:'Inter 12',composerfont:'Inter 12',vocalfont:'Inter '+(song.lay.lyr||13),voicefont:'Inter 11',partsfont:'Inter 13',measurefont:'Inter 10',annotationfont:'Inter 12',gchordfont:'Inter '+(song.lay.ch||13)}})[0]}
+  const per=perLineNow();brkCache={key:'',set:new Set()};
+  const opts={add_classes:true,responsive:'resize',staffwidth:sw,clickListener:onClick,selectionColor:'#d1204f',paddingtop:6,paddingbottom:14,paddingleft:8,paddingright:8,
+    format:{titlefont:'"DM Serif Display",Georgia,serif 22',subtitlefont:'Inter 12',composerfont:'Inter 12',vocalfont:'Inter '+(song.lay.lyr||13),voicefont:'Inter 11',partsfont:'Inter 13',measurefont:'Inter 10',annotationfont:'Inter 12',gchordfont:'Inter '+(song.lay.ch||13)}};
+  try{for(let it=0;it<5;it++){
+      build=makeABC(song,{perLine:per,maxW:sw,brk:brkCache.set});
+      vis=ABCJS.renderAbc(scoreEl,build.abc,opts)[0];
+      const ov=lineOverflow(sw);if(!ov.length)break;
+      ov.forEach(o=>{const keep=Math.max(1,Math.min(o.lb.length-1,Math.floor(o.lb.length*sw/o.wd)));brkCache.set.add(o.lb[keep])})}}
   catch(err){scoreEl.textContent='Darstellung fehlgeschlagen: '+err.message;return}
   elsByStart=new Map();elRanges=[];
   (vis.lines||[]).forEach(l=>(l.staff||[]).forEach(st=>(st.voices||[]).forEach(vo=>vo.forEach(e=>{if(e.el_type==='note'&&e.abselem&&e.abselem.elemset){elsByStart.set(e.startChar,e.abselem.elemset);elRanges.push([e.startChar,e.endChar,e.abselem.elemset])}}))));

@@ -177,11 +177,15 @@ function makeABC(s,opt){
   // Zeilen bestimmen: manuelle Umbrüche und Tonartwechsel beginnen eine neue Zeile
   const lines=[];let cur=[];
   /* opt.maxW: verfügbare Breite – dichte Takte (viele Noten/Pausen) bekommen eine eigene Zeile, statt zusammengepresst zu werden */
-  let bw=null;if(opt.maxW){const colW=opt.colW||20;bw=[];for(let b=0;b<nb;b++){const st=new Set();let acc=0;idx.forEach(vi=>{const t=(vbars[vi]&&vbars[vi][b])||[];t.forEach(k=>{st.add(k.start);if(k.accs&&k.accs.some(a=>a!=null))acc++})});bw.push(16+st.size*colW+acc*4)}}
+  /* Platzbedarf je Takt wie bei abcjs gemessen: Sechzehntel ≈ 21, Achtel ≈ 30, Viertel ≈ 42 Einheiten */
+  let bw=null;if(opt.maxW){bw=[];const lyrV=new Set(idx.filter(vi=>(s.voices[vi].verses||[]).some(x=>x&&String(x).trim())));
+    for(let b=0;b<nb;b++){let mx=0;idx.forEach(vi=>{const t=(vbars[vi]&&vbars[vi][b])||[];let w=0;
+      t.forEach(k=>{let x=21*Math.sqrt(Math.max(1,k.ticks)/6);if(lyrV.has(vi)&&!k.rest)x=Math.max(x,32);if(k.accs)x+=7*k.accs.filter(a=>a!=null).length;w+=x});mx=Math.max(mx,w)});
+      bw.push(18+mx)}}
   let used=0;
   for(let b=0;b<nb;b++){const m=mk(s,b);const head=(lines.length===0&&!cur.length?(opt.headW0||110):(opt.headW||60));
-    const tooWide=bw&&cur.length&&(used+bw[b]>opt.maxW);
-    if(cur.length&&(cur.length>=perLine||tooWide||m.brk||m.pg||(m.key&&b>0))){lines.push(cur);cur=[];used=0}
+    const tooWide=bw&&cur.length&&(used+bw[b]>opt.maxW*1.25);
+    if(cur.length&&(cur.length>=perLine||tooWide||m.brk||m.pg||(m.key&&b>0)||(opt.brk&&opt.brk.has(b)))){lines.push(cur);cur=[];used=0}
     if(!cur.length)used=lines.length===0?(opt.headW0||110):(opt.headW||60);
     cur.push(b);if(bw)used+=bw[b]}
   if(cur.length)lines.push(cur);
