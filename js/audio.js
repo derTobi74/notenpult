@@ -283,3 +283,31 @@ async function encodeMp3(buf,onProg){
   const e=enc.flush();if(e.length)out.push(new Uint8Array(e));
   return new Blob(out,{type:'audio/mpeg'});
 }
+
+/* ---------- Handy: Wiedergabe als „Medien“ anmelden ----------
+   Reiner Web-Audio-Ton bekommt auf Android keinen Audio-Fokus. Autoradio/Android Auto bleiben dann auf ihrer Quelle
+   und es kommt nichts an. Ein stilles, laufendes <audio> holt den Fokus; dazu Titel und Tasten über die Media Session. */
+const MEDIA={el:null};
+function mediaEl(){
+  if(MEDIA.el)return MEDIA.el;
+  const sr=8000,n=sr*10,buf=new ArrayBuffer(44+n),d=new DataView(buf),w=(o,s)=>{for(let i=0;i<s.length;i++)d.setUint8(o+i,s.charCodeAt(i))};
+  w(0,'RIFF');d.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);
+  d.setUint32(24,sr,true);d.setUint32(28,sr,true);d.setUint16(32,1,true);d.setUint16(34,8,true);w(36,'data');d.setUint32(40,n,true);
+  for(let i=0;i<n;i++)d.setUint8(44+i,128);
+  const el=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));el.loop=true;el.preload='auto';el.setAttribute('playsinline','');
+  MEDIA.el=el;
+  if('mediaSession' in navigator){const ms=navigator.mediaSession,h=(a,f)=>{try{ms.setActionHandler(a,f)}catch(e){}};
+    h('play',()=>{if(!playing)togglePlay()});h('pause',()=>{if(playing)togglePlay()});h('stop',()=>stopAll())}
+  return el;
+}
+function mediaState(st){
+  if(!window.NP_PWA)return;
+  try{const el=mediaEl();
+    if(st==='play'||st==='load'){if(el.paused)el.play().catch(()=>{});if(actx&&actx.state==='suspended')actx.resume()}
+    else if(!el.paused)el.pause();
+    if('mediaSession' in navigator){const ms=navigator.mediaSession;
+      if(window.MediaMetadata)ms.metadata=new MediaMetadata({title:(song&&song.title)||'Noten',artist:window.NP_SINGER?'Hardchor Singer':'Hardchor-Notenpult',
+        artwork:[{src:'icons/'+(window.NP_SINGER?'singer':'icon')+'-512.png',sizes:'512x512',type:'image/png'}]});
+      ms.playbackState=st==='play'||st==='load'?'playing':st==='pause'?'paused':'none'}
+  }catch(e){}
+}

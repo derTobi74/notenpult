@@ -446,7 +446,7 @@ $('pTo').onchange=()=>{prac.to=Math.max(prac.from,+$('pTo').value||prac.from);sa
 $('pMaster').oninput=()=>{setMaster(+$('pMaster').value/100);$('pMasterV').textContent=$('pMaster').value+' %'};
 function loopFromSel(){const R=rng();if(!R.length){toast('Erst Noten markieren');return}const L=build.L;prac.from=barNo(L.evBar[cv][R[0]]);prac.to=barNo(L.evBar[cv][R[R.length-1]]);prac.loop=true;savePrac();renderPrac();toast('Schleife Takt '+prac.from+'–'+prac.to+' – Abspielen startet sie')}
 $('pLoopSel').onclick=loopFromSel;
-function setPlayUI(st){const on=st==='play';$('bPlay').classList.toggle('on',on||st==='load');$('playTx').textContent=st==='load'?'Lädt …':on?'Pause':st==='pause'?'Weiter':'Abspielen';$('playIco').innerHTML=on?'<rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/>':'<path d="M6 4l15 8-15 8z"/>';$('bStop').classList.toggle('dim',!(on||st==='pause'));const fp=$('fPlay');if(fp){fp.textContent=on?'❚❚':st==='load'?'…':'▶';fp.classList.toggle('on',on)}}
+function setPlayUI(st){if(typeof mediaState==='function')mediaState(st);const on=st==='play';$('bPlay').classList.toggle('on',on||st==='load');$('playTx').textContent=st==='load'?'Lädt …':on?'Pause':st==='pause'?'Weiter':'Abspielen';$('playIco').innerHTML=on?'<rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/>':'<path d="M6 4l15 8-15 8z"/>';$('bStop').classList.toggle('dim',!(on||st==='pause'));const fp=$('fPlay');if(fp){fp.textContent=on?'❚❚':st==='load'?'…':'▶';fp.classList.toggle('on',on)}}
 $('bPlay').onclick=()=>{if(rec)recStop();else togglePlay()};
 $('bStop').onclick=()=>{if(rec)recStop();else stopAll()};
 
