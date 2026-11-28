@@ -13,11 +13,13 @@ const barIdx=n=>n-1;
 
 /* ---------- Darstellung ---------- */
 const lyrAdj=()=>{const z=(song.lay&&song.lay.lyr)||13;return z>=22?2:z>=16?1:0};
-const perLineNow=()=>song.perLine||Math.max(1,(scoreEl.clientWidth<560?2:scoreEl.clientWidth<900?3:4)-lyrAdj());
+/* Takte pro Zeile: Geräte-Einstellung (Reiter Üben → Anzeige) vor der Einstellung im Stück, sonst automatisch */
+let viewPer=0;try{viewPer=+localStorage.getItem('notenpult.viewPer')||0}catch(e){}
+const perLineNow=()=>viewPer||song.perLine||Math.max(1,(scoreEl.clientWidth<560?2:scoreEl.clientWidth<900?3:4)-lyrAdj());
 function render(scroll){
   const w=scoreEl.clientWidth||700,sw=Math.max(420,Math.min(1000,w-30));let vis;
   const hasLyr=song.voices.some(v=>(v.lyr&&String(v.lyr).trim())||(v.verses&&v.verses.some&&v.verses.some(x=>x&&String(x).trim())));
-  build=makeABC(song,{perLine:perLineNow(),maxW:sw,colW:hasLyr?26:20});
+  build=makeABC(song,{perLine:perLineNow(),maxW:viewPer?0:sw,colW:hasLyr?26:20});
   try{vis=ABCJS.renderAbc(scoreEl,build.abc,{add_classes:true,responsive:'resize',staffwidth:sw,clickListener:onClick,selectionColor:'#d1204f',paddingtop:6,paddingbottom:14,paddingleft:8,paddingright:8,
     format:{titlefont:'"DM Serif Display",Georgia,serif 22',subtitlefont:'Inter 12',composerfont:'Inter 12',vocalfont:'Inter '+(song.lay.lyr||13),voicefont:'Inter 11',partsfont:'Inter 13',measurefont:'Inter 10',annotationfont:'Inter 12',gchordfont:'Inter '+(song.lay.ch||13)}})[0]}
   catch(err){scoreEl.textContent='Darstellung fehlgeschlagen: '+err.message;return}
@@ -387,6 +389,7 @@ $('mixer').addEventListener('input',e=>{const r=e.target.closest('[data-mv]');if
 $('mixer').addEventListener('click',e=>{const m=e.target.closest('[data-mm]'),s=e.target.closest('[data-ms]');
   if(m){const v=song.voices[+m.dataset.mm];v.mute=!v.mute}if(s){const v=song.voices[+s.dataset.ms];v.solo=!v.solo}
   if(m||s){renderMixer();updateMix();saveSoon()}});
+$('pPer').value=String(viewPer);$('pPer').onchange=()=>{viewPer=+$('pPer').value||0;try{localStorage.setItem('notenpult.viewPer',String(viewPer))}catch(e){}render()};
 $('pFac').oninput=()=>{prac.factor=+$('pFac').value/100;savePrac();renderPrac()};
 $('pMetro').onchange=()=>{prac.metro=$('pMetro').checked;savePrac()};$('pCount').onchange=()=>{prac.countIn=$('pCount').checked;savePrac()};
 $('pMetroV').oninput=()=>setMetroVol(+$('pMetroV').value/100);
@@ -912,7 +915,7 @@ if(!isApp)$('bPop').hidden=true;
 window.addEventListener('beforeunload',()=>{try{if(popWin)popWin.close()}catch(e){}});
 
 /* ---------- Einstellungen merken ---------- */
-const SKEYS=['notenpult.prac','notenpult.kmode','notenpult.midi','notenpult.disp','notenpult.map','notenpult.ui','notenpult.v1'];
+const SKEYS=['notenpult.viewPer','notenpult.prac','notenpult.kmode','notenpult.midi','notenpult.disp','notenpult.map','notenpult.ui','notenpult.v1'];
 const lsSet=Storage.prototype.setItem,lsRem=Storage.prototype.removeItem;
 let setT=null;
 function settingsObj(){const o={};SKEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}});return o}
@@ -952,6 +955,7 @@ async function restoreSettings(){
   kMode=localStorage.getItem('notenpult.kmode')||'auto';$('kMode').value=kMode;
   disp.on=localStorage.getItem('notenpult.disp')!=='0';$('mDisp').checked=disp.on;
   MAP=loadMap();
+  viewPer=+localStorage.getItem('notenpult.viewPer')||0;$('pPer').value=String(viewPer);
 }
 
 /* Handy-Web-App: über „Teilen → Notenpult“ empfangene Dateien öffnen (Service Worker legt sie im Cache ab) */
