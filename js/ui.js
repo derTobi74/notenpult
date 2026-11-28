@@ -397,7 +397,7 @@ $('pTo').onchange=()=>{prac.to=Math.max(prac.from,+$('pTo').value||prac.from);sa
 $('pMaster').oninput=()=>{setMaster(+$('pMaster').value/100);$('pMasterV').textContent=$('pMaster').value+' %'};
 function loopFromSel(){const R=rng();if(!R.length){toast('Erst Noten markieren');return}const L=build.L;prac.from=barNo(L.evBar[cv][R[0]]);prac.to=barNo(L.evBar[cv][R[R.length-1]]);prac.loop=true;savePrac();renderPrac();toast('Schleife Takt '+prac.from+'–'+prac.to+' – Abspielen startet sie')}
 $('pLoopSel').onclick=loopFromSel;
-function setPlayUI(st){const on=st==='play';$('bPlay').classList.toggle('on',on||st==='load');$('playTx').textContent=st==='load'?'Lädt …':on?'Pause':st==='pause'?'Weiter':'Abspielen';$('playIco').innerHTML=on?'<rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/>':'<path d="M6 4l15 8-15 8z"/>';$('bStop').classList.toggle('dim',!(on||st==='pause'))}
+function setPlayUI(st){const on=st==='play';$('bPlay').classList.toggle('on',on||st==='load');$('playTx').textContent=st==='load'?'Lädt …':on?'Pause':st==='pause'?'Weiter':'Abspielen';$('playIco').innerHTML=on?'<rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/>':'<path d="M6 4l15 8-15 8z"/>';$('bStop').classList.toggle('dim',!(on||st==='pause'));const fp=$('fPlay');if(fp){fp.textContent=on?'❚❚':st==='load'?'…':'▶';fp.classList.toggle('on',on)}}
 $('bPlay').onclick=()=>{if(rec)recStop();else togglePlay()};
 $('bStop').onclick=()=>{if(rec)recStop();else stopAll()};
 
@@ -972,6 +972,13 @@ if(window.NP_SINGER){
   },true);
   const showPrac=()=>{['tSong','tVoice','tBar','tKeys'].forEach(id=>$(id).hidden=true);$('tPrac').hidden=false;renderPrac();renderMixer()};
   setTimeout(showPrac,0);setTimeout(showPrac,300);
+  /* Vollbild fürs Notenblatt */
+  const fullOn=()=>{document.body.classList.add('full');const d=document.documentElement;try{if(d.requestFullscreen&&!document.fullscreenElement)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}};
+  const fullOff=()=>{document.body.classList.remove('full');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}};
+  $('bFull').onclick=fullOn;$('fExit').onclick=fullOff;
+  $('fPlay').onclick=()=>togglePlay();$('fStop').onclick=()=>stopAll();
+  document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('full')});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('full'))fullOff()});
 }
 /* Dateien, die das System direkt an die App übergibt (Datei-Handler, wo unterstützt) */
 if(window.NP_PWA&&'launchQueue' in window)launchQueue.setConsumer(async p=>{if(p&&p.files)for(const h of p.files){try{await importFile(await h.getFile())}catch(e){}}});
