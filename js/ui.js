@@ -847,10 +847,11 @@ function paperBox(){return scoreEl.parentElement}
 function sysRange(bar){
   if(cursorBuild!==build){sysCache=null;cursorBuild=build}
   if(!sysCache){sysCache=new Map();const pap=paperBox(),pr=pap.getBoundingClientRect();
-    build.lines.forEach((lb,li)=>{let top=1e9,bot=-1e9;const set=new Set(lb);
-      build.L.evToks.forEach((arr,v)=>arr.forEach((toks,i)=>{if(!toks||!toks.some(t=>set.has(t.bar)))return;elsOf(v,i).forEach(el=>{const r=el.getBoundingClientRect();if(!r.height)return;top=Math.min(top,r.top);bot=Math.max(bot,r.bottom)})}));
-      // Notenlinien des Systems mit einbeziehen
-      if(top<1e9)lb.forEach(b=>sysCache.set(b,{top:top-pr.top+pap.scrollTop-14,bot:bot-pr.top+pap.scrollTop+14}))})}
+    build.lines.forEach((lb,li)=>{let top=1e9,bot=-1e9,right=-1e9;const set=new Set(lb);
+      build.L.evToks.forEach((arr,v)=>arr.forEach((toks,i)=>{if(!toks||!toks.some(t=>set.has(t.bar)))return;elsOf(v,i).forEach(el=>{const r=el.getBoundingClientRect();if(!r.height)return;top=Math.min(top,r.top);bot=Math.max(bot,r.bottom);right=Math.max(right,r.right)})}));
+      /* ein gemeinsames Objekt je System (wichtig für den Vergleich in drawCursor) */
+      let sw=right;try{const sv=scoreEl.querySelector('svg');if(sv){const rr=sv.getBoundingClientRect();sw=Math.max(right,rr.right-12)}}catch(e){}
+      if(top<1e9){const o={top:top-pr.top+pap.scrollTop-14,bot:bot-pr.top+pap.scrollTop+14,right:sw-pr.left+pap.scrollLeft};lb.forEach(b=>sysCache.set(b,o))}})}
   return sysCache.get(bar);
 }
 function xOf(v,i){const els=elsOf(v,i);for(const el of els){const r=el.getBoundingClientRect();if(r.width&&r.width<40)return r.left+r.width/2}const r=els[0]&&els[0].getBoundingClientRect();return r?r.left+r.width/2:null}
@@ -861,8 +862,13 @@ function drawCursor(cur,marks){
   const pap=paperBox(),pr=pap.getBoundingClientRect();
   const x0=xOf(best.v,best.i);if(x0==null){hideCursor();return}
   const bar=build.L.evBar[best.v][best.i];const sr=sysRange(bar);if(!sr){hideCursor();return}
-  let x=x0;const nx=marks.find(m=>m.v===best.v&&m.t>=best.end-0.01&&m.t<best.end+0.01);
-  if(nx&&build.L.evBar[nx.v][nx.i]!=null&&sysRange(build.L.evBar[nx.v][nx.i])===sr){const x1=xOf(nx.v,nx.i);if(x1!=null&&x1>x0)x=x0+(x1-x0)*Math.min(1,(cur-best.t)/(best.end-best.t))}
+  /* gleichmäßig weiterlaufen: zur nächsten Note, am Zeilenende bis zum Systemende */
+  let x=x0;const f=Math.min(1,Math.max(0,(cur-best.t)/(best.end-best.t)));
+  const nx=marks.find(m=>m.v===best.v&&m.t>=best.end-0.01&&m.t<best.end+0.01);
+  let x1=null;const same=nx&&build.L.evBar[nx.v][nx.i]!=null&&sysRange(build.L.evBar[nx.v][nx.i])===sr;
+  if(same)x1=xOf(nx.v,nx.i);
+  else{const re=sr.right+pr.left-pap.scrollLeft;if(re>x0)x1=re}
+  if(x1!=null&&x1>x0)x=x0+(x1-x0)*f;
   if(!cursorEl||cursorEl.ownerDocument!==pap.ownerDocument||!pap.contains(cursorEl)){if(cursorEl)cursorEl.remove();cursorEl=pap.ownerDocument.createElement('div');cursorEl.className='pcur';pap.appendChild(cursorEl)}
   const left=x-pr.left+pap.scrollLeft;
   cursorEl.style.cssText='display:block;left:'+left+'px;top:'+sr.top+'px;height:'+(sr.bot-sr.top)+'px';
