@@ -176,7 +176,14 @@ function makeABC(s,opt){
   abc+='K:'+s.key+'\n';
   // Zeilen bestimmen: manuelle Umbrüche und Tonartwechsel beginnen eine neue Zeile
   const lines=[];let cur=[];
-  for(let b=0;b<nb;b++){const m=mk(s,b);if(cur.length&&(cur.length>=perLine||m.brk||m.pg||(m.key&&b>0)))(lines.push(cur),cur=[]);cur.push(b)}
+  /* opt.maxW: verfügbare Breite – dichte Takte (viele Noten/Pausen) bekommen eine eigene Zeile, statt zusammengepresst zu werden */
+  let bw=null;if(opt.maxW){const colW=opt.colW||20;bw=[];for(let b=0;b<nb;b++){const st=new Set();let acc=0;idx.forEach(vi=>{const t=(vbars[vi]&&vbars[vi][b])||[];t.forEach(k=>{st.add(k.start);if(k.accs&&k.accs.some(a=>a!=null))acc++})});bw.push(16+st.size*colW+acc*4)}}
+  let used=0;
+  for(let b=0;b<nb;b++){const m=mk(s,b);const head=(lines.length===0&&!cur.length?(opt.headW0||110):(opt.headW||60));
+    const tooWide=bw&&cur.length&&(used+bw[b]>opt.maxW);
+    if(cur.length&&(cur.length>=perLine||tooWide||m.brk||m.pg||(m.key&&b>0))){lines.push(cur);cur=[];used=0}
+    if(!cur.length)used=lines.length===0?(opt.headW0||110):(opt.headW||60);
+    cur.push(b);if(bw)used+=bw[b]}
   if(cur.length)lines.push(cur);
   const g8=(BI0)=>{const [mn,md]=BI0.meter.split('/').map(Number);return(md===8&&mn%3===0)?36:(md===2?48:96/md)};
   const verses=s.voices.map(v=>v.verses.map(syllables));const vp=s.voices.map(v=>v.verses.map(()=>0));

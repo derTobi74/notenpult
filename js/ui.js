@@ -15,9 +15,10 @@ const barIdx=n=>n-1;
 const lyrAdj=()=>{const z=(song.lay&&song.lay.lyr)||13;return z>=22?2:z>=16?1:0};
 const perLineNow=()=>song.perLine||Math.max(1,(scoreEl.clientWidth<560?2:scoreEl.clientWidth<900?3:4)-lyrAdj());
 function render(scroll){
-  build=makeABC(song,{perLine:perLineNow()});
-  const w=scoreEl.clientWidth||700;let vis;
-  try{vis=ABCJS.renderAbc(scoreEl,build.abc,{add_classes:true,responsive:'resize',staffwidth:Math.max(420,Math.min(1000,w-30)),clickListener:onClick,selectionColor:'#d1204f',paddingtop:6,paddingbottom:14,paddingleft:8,paddingright:8,
+  const w=scoreEl.clientWidth||700,sw=Math.max(420,Math.min(1000,w-30));let vis;
+  const hasLyr=song.voices.some(v=>(v.lyr&&String(v.lyr).trim())||(v.verses&&v.verses.some&&v.verses.some(x=>x&&String(x).trim())));
+  build=makeABC(song,{perLine:perLineNow(),maxW:sw,colW:hasLyr?26:20});
+  try{vis=ABCJS.renderAbc(scoreEl,build.abc,{add_classes:true,responsive:'resize',staffwidth:sw,clickListener:onClick,selectionColor:'#d1204f',paddingtop:6,paddingbottom:14,paddingleft:8,paddingright:8,
     format:{titlefont:'"DM Serif Display",Georgia,serif 22',subtitlefont:'Inter 12',composerfont:'Inter 12',vocalfont:'Inter '+(song.lay.lyr||13),voicefont:'Inter 11',partsfont:'Inter 13',measurefont:'Inter 10',annotationfont:'Inter 12',gchordfont:'Inter '+(song.lay.ch||13)}})[0]}
   catch(err){scoreEl.textContent='Darstellung fehlgeschlagen: '+err.message;return}
   elsByStart=new Map();elRanges=[];
