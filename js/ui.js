@@ -1,6 +1,6 @@
 /* Notenpult – Oberfläche und Bearbeitung */
 'use strict';
-const LS='notenpult.v1';
+const LS=window.NP_SINGER?'notenpult.singer.v1':'notenpult.v1';
 let store={songs:{},current:null};
 let song=null,cv=0,sel=-1,editSel=false,selA=null;
 let inDur=8,inDot=false,chord=false,kOct=4,curVerse=0;
@@ -379,8 +379,9 @@ function renderPrac(){
   $('pMaster').value=Math.round(prac.master*100);$('pMasterV').textContent=Math.round(prac.master*100)+' %';
 }
 function renderMixer(){
-  $('mixer').innerHTML=song.voices.map((v,i)=>'<span>'+esc(v.name||('Stimme '+(i+1)))+'</span><input type="range" min="0" max="150" value="'+Math.round((v.vol==null?1:v.vol)*100)+'" data-mv="'+i+'" title="Lautstärke"><button class="ib m'+(v.mute?' on':'')+'" data-mm="'+i+'" title="Stumm">M</button><button class="ib'+(v.solo?' on':'')+'" data-ms="'+i+'" title="Solo">S</button>').join('');
+  $('mixer').innerHTML=song.voices.map((v,i)=>'<span>'+esc(v.name||('Stimme '+(i+1)))+'</span><input type="range" min="0" max="150" value="'+Math.round((v.vol==null?1:v.vol)*100)+'" data-mv="'+i+'" title="Lautstärke"><button class="ib m'+(v.mute?' on':'')+'" data-mm="'+i+'" title="Stumm">M</button><button class="ib'+(v.solo?' on':'')+'" data-ms="'+i+'" title="Solo">S</button>'+(window.NP_SINGER?'<select data-mi="'+i+'" title="Instrument">'+INSTR.map(x=>'<option value="'+esc(x[0])+'"'+(x[0]===v.inst?' selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select>':'')).join('');
 }
+$('mixer').addEventListener('change',e=>{const r=e.target.closest('[data-mi]');if(!r)return;song.voices[+r.dataset.mi].inst=r.value;if(typeof preload==='function')try{preload()}catch(x){}updateMix();saveSoon()});
 $('mixer').addEventListener('input',e=>{const r=e.target.closest('[data-mv]');if(!r)return;song.voices[+r.dataset.mv].vol=+r.value/100;updateMix();saveSoon()});
 $('mixer').addEventListener('click',e=>{const m=e.target.closest('[data-mm]'),s=e.target.closest('[data-ms]');
   if(m){const v=song.voices[+m.dataset.mm];v.mute=!v.mute}if(s){const v=song.voices[+s.dataset.ms];v.solo=!v.solo}
@@ -513,6 +514,7 @@ let qrLink='';
 function showQRFor(url,title,text){qrLink=url;$('qrT').textContent=title||'Hardchor-Notenpult aufs Handy';$('qrP').hidden=!text;$('qrP').textContent=text||'';$('qrHow').hidden=!!title;try{const q=qrcode(0,'M');q.addData(url);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true});const sv=$('qrBox').querySelector('svg');if(sv){sv.style.width='240px';sv.style.height='240px'}}catch(e){$('qrBox').textContent='QR-Code nicht verfügbar'}
   $('qrUrl').textContent=url;close();$('ovQR').classList.add('on')}
 $('bQR').onclick=showQR;
+$('bQRS').onclick=()=>showQRFor(window.NP_BASE+'singer/','Singer-Version','Für die Sängerinnen und Sänger: Noten ansehen und anhören, Stimmen stumm schalten, Instrumente wählen – ohne Bearbeiten. Scannen, in Chrome öffnen, ⋮ → „App installieren“. Lieder kommen per WhatsApp: Datei antippen → Teilen → „Hardchor Singer“.');
 $('qrCopy').onclick=async()=>{try{await navigator.clipboard.writeText(qrLink);toast('Link kopiert')}catch(e){toast(qrLink)}};
 $('fChoose').onclick=async()=>{const d=await npfs.pickDir();if(!d)return;$('folderPath').textContent='Ordner: '+d;const fresh=await appLoad();
   if(!Object.keys(fresh).length){for(const s of Object.values(store.songs))await appSave(s);Object.assign(fresh,store.songs)}
@@ -955,3 +957,21 @@ async function pwaShared(){
 window.__np={get song(){return song},set song(s){song=s},makeABC,layout,perfBuild,exportMusicXML,importMusicXML,exportMidi,renderAudio,encodeMp3,letter,setDur,rest,nav,onClick,
   midiOn,midiOff,onMidi,dispShow,disp,transpose,triplet,slur,hairpin,setDyn,toggleArt,insertBar,deleteBar,lyrStart,splitLower,mergeNext,copySel,pasteClip,recStart,recStop,get rec(){return rec},
   get sel(){return sel},set sel(v){sel=v},get selA(){return selA},set selA(v){selA=v},get editSel(){return editSel},set editSel(v){editSel=v},get cv(){return cv},set cv(v){cv=v},mutate,render,makeScorePdf,makePartPdf,partList,playOrder,prac,loadInst,bank};
+
+/* ---------- Singer-Version: nur ansehen und hören ---------- */
+if(window.NP_SINGER){
+  document.body.classList.add('singer');document.title='Hardchor Singer';
+  document.querySelector('.brand').innerHTML='Hardchor<small>Singer</small>';
+  $('title').readOnly=true;$('title').tabIndex=-1;
+  /* Tastatur: nur Abspielen/Pause (Leertaste) und Esc – keine Bearbeitung */
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('input,select,textarea'))return;
+    if(e.key===' '&&!document.querySelector('.ov.on')){e.preventDefault();e.stopImmediatePropagation();togglePlay();return}
+    if(e.key==='Escape')return;
+    e.stopImmediatePropagation();
+  },true);
+  const showPrac=()=>{['tSong','tVoice','tBar','tKeys'].forEach(id=>$(id).hidden=true);$('tPrac').hidden=false;renderPrac();renderMixer()};
+  setTimeout(showPrac,0);setTimeout(showPrac,300);
+}
+/* Dateien, die das System direkt an die App übergibt (Datei-Handler, wo unterstützt) */
+if(window.NP_PWA&&'launchQueue' in window)launchQueue.setConsumer(async p=>{if(p&&p.files)for(const h of p.files){try{await importFile(await h.getFile())}catch(e){}}});

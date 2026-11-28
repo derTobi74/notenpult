@@ -10,14 +10,66 @@
   "background_color": "#ebe7e3",
   "theme_color": "#6e1932",
   "icons": [
-    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "share_target": {
     "action": "./share",
     "method": "POST",
     "enctype": "multipart/form-data",
-    "params": {"files": [{"name": "file", "accept": ["*/*", ".notenpult", ".musicxml", ".xml", ".mxl", "application/json", "application/xml", "text/xml", "application/vnd.recordare.musicxml+xml", "application/vnd.recordare.musicxml"]}]}
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "*/*",
+            ".notenpult",
+            ".musicxml",
+            ".xml",
+            ".mxl",
+            "application/json",
+            "application/octet-stream",
+            "application/xml",
+            "text/xml",
+            "application/vnd.recordare.musicxml+xml",
+            "application/vnd.recordare.musicxml"
+          ]
+        }
+      ]
+    }
+  },
+  "id": "./",
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "application/json": [
+          ".notenpult"
+        ],
+        "application/vnd.recordare.musicxml+xml": [
+          ".musicxml"
+        ],
+        "application/vnd.recordare.musicxml": [
+          ".mxl"
+        ]
+      }
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
   }
 }

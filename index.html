@@ -9,9 +9,11 @@
 <script>
 /* Handy-Web-App (GitHub Pages / lokaler Test): eigene Dateien, Service Worker */
 window.NP_PWA=!window.npfs&&/^https?:$/.test(location.protocol)&&/(\.github\.io|^localhost|^127\.0\.0\.1)$/.test(location.hostname);
-window.NP_URL='https://dertobi74.github.io/notenpult/';
+window.NP_BASE='https://dertobi74.github.io/notenpult/';
+window.NP_SINGER=!!window.NP_SINGER; /* Singer-Version: nur ansehen, hören, Stimmen und Instrumente wählen */
+window.NP_URL=NP_BASE+(NP_SINGER?'singer/':'');
 window.NP_MS_CLIENT=''; /* Anwendungs-ID der Microsoft-App-Registrierung (OneDrive) */
-if(window.NP_PWA){document.write('<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">');
+if(window.NP_PWA){document.write('<link rel="manifest" href="'+(NP_SINGER?'singer/':'')+'manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">');
   if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -138,6 +140,12 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
 .sel1{font-size:15px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--key);color:var(--ink);padding:0 8px}
 .ib.rec.on{background:#c4162f;border-color:#c4162f;color:#fff}
 .ib.txt{font-size:14px;font-weight:600}
+body.singer .pal,body.singer #lyrBox,body.singer #bExport,body.singer #bPop,body.singer .tabs,body.singer #tSong,body.singer #tVoice,body.singer #tBar,body.singer #tKeys,body.singer #ovSongs .tpl>button,body.singer #ovSongs .hint,body.singer [data-dup],body.singer #bQRS,body.singer #pLoopSel,body.singer #odBox{display:none!important}
+body.singer #stat,body.singer #mixer+.hint{display:none!important}
+body.singer{--wine:#1e406e}
+body.singer #ovSongs .tpl{display:block}body.singer #ovSongs .tpl label{width:100%}
+body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-left:6px;letter-spacing:.5px;text-transform:uppercase}
+.mix select{grid-column:1/-1;height:34px;font-size:13.5px;margin:-2px 0 6px}
 .mix{display:grid;grid-template-columns:minmax(0,1fr) 120px auto auto;gap:6px 8px;align-items:center;font-size:13.5px}
 .mix input[type=range]{width:100%}
 .mix .ib{min-width:36px;height:34px;font-size:13px;font-weight:700}
@@ -360,7 +368,7 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
     <button data-tpl="satbp">Chor SATB + Klavier<span>4 Systeme + Klavier</span></button>
     <button data-tpl="satb2">Chor SA/TB<span>2 Systeme</span></button>
     <button data-tpl="satb2p">Chor SA/TB + Klavier<span>2 Systeme + Klavier</span></button>
-    <label class="btn" style="display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:64px;border-radius:10px;font-weight:600;font-size:13.5px;cursor:pointer">Importieren<span style="font-weight:400;font-size:12px;color:var(--mute)">MusicXML, .mxl</span><input type="file" id="fImport" accept=".musicxml,.xml,.mxl,.json,.notenpult,.zip" hidden></label>
+    <label class="btn" style="display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:64px;border-radius:10px;font-weight:600;font-size:13.5px;cursor:pointer">Importieren<span style="font-weight:400;font-size:12px;color:var(--mute)">Notenpult-Datei, MusicXML</span><input type="file" id="fImport" accept=".musicxml,.xml,.mxl,.json,.notenpult,.zip" hidden></label>
   </div>
   <div id="songList"></div>
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Schließen</button></div>
@@ -411,8 +419,8 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 i</small></h2>
-  <div class="row" style="margin:0 0 10px"><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 j</small></h2>
+  <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>
     <kbd>7 6 5 4 3 2</kbd><span>Ganze, Halbe, Viertel, Achtel, 16tel, 32tel</span>
