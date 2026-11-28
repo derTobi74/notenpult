@@ -151,6 +151,7 @@ body.full{overflow:hidden}
 body.full .paper{position:fixed!important;inset:0;z-index:30;max-height:none!important;min-height:0;height:100%;border-radius:0;padding:10px 6px 80px;box-shadow:none}
 body.full #fullBar{display:flex!important;position:fixed;z-index:31;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:10px;background:var(--wine);padding:8px 10px;border-radius:30px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #fullBar button{width:52px;height:52px;border-radius:26px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
+#fMute .x{display:none}#fMute.muted .x{display:inline}#fMute.muted .w1{display:none}#fMute.muted{background:#d33;color:#fff}
 #fullBar button.on{background:#fff;color:#1e406e}
 body.singer #ovSongs .tpl{display:block}body.singer #ovSongs .tpl label{width:100%}
 body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-left:6px;letter-spacing:.5px;text-transform:uppercase}
@@ -194,7 +195,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
   </div>
 </header>
 
-<div id="fullBar"><button id="fPlay" title="Abspielen / Pause">▶</button><button id="fStop" title="Stopp">■</button><button id="fExit" title="Vollbild beenden">✕</button></div>
+<div id="fullBar"><button id="fPlay" title="Abspielen / Pause">▶</button><button id="fStop" title="Stopp">■</button><button id="fMute" title="Ton aus / an"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w1" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button><button id="fExit" title="Vollbild beenden">✕</button></div>
 <main class="wrap">
   <section>
     <div class="paper"><div id="score"></div><div id="lyrBox"><select id="lyVerse" class="sel1" title="Strophe" style="height:40px"></select><button class="ib" id="lyPrev" title="Vorherige Note (Umschalt+Tab)">‹</button><input id="lyrIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Silbe"><button class="ib" id="lyHy" title="Silbe mit Bindestrich, weiter (-)">-</button><button class="ib" id="lyNext" title="Nächste Note (Leertaste)">›</button><button class="ib" id="lyDone" title="Fertig (Enter)">✓</button></div></div>
@@ -430,7 +431,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 l</small></h2>
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 m</small></h2>
   <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>

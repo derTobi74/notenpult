@@ -1004,7 +1004,8 @@ if(window.NP_PWA){document.body.classList.add('pwa');
   const fullOn=()=>{document.body.classList.add('full');const d=document.documentElement;try{if(d.requestFullscreen&&!document.fullscreenElement)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}};
   const fullOff=()=>{document.body.classList.remove('full');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}};
   $('bFull').onclick=fullOn;$('fExit').onclick=fullOff;
-  $('fPlay').onclick=()=>togglePlay();$('fStop').onclick=()=>stopAll();
+  $('fPlay').onclick=()=>togglePlay();
+  $('fMute').onclick=()=>{setMuted(!window.npMuted);$('fMute').classList.toggle('muted',!!window.npMuted);toast(window.npMuted?'Ton aus':'Ton an')};$('fStop').onclick=()=>stopAll();
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('full')});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('full'))fullOff()});
 }

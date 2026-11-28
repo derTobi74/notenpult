@@ -7,7 +7,7 @@ function savePrac(){try{localStorage.setItem('notenpult.prac',JSON.stringify(pra
 function audio(){
   if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;actx=new C({latencyHint:'interactive'})}
   if(actx.state==='suspended')actx.resume();
-  if(!masterG){const g=buildChain(actx,actx.destination);masterG=g.master;metroG=g.metro}
+  if(!masterG){const g=buildChain(actx,actx.destination);masterG=g.master;metroG=g.metro;if(window.npMuted){masterG.gain.value=0;metroG.gain.value=0}}
   return actx;
 }
 function buildChain(ctx,dest){
@@ -18,7 +18,9 @@ function buildChain(ctx,dest){
   const metro=ctx.createGain();metro.gain.value=prac.metroVol;metro.connect(dest);
   return{master,metro};
 }
-function setMaster(v){prac.master=v;if(masterG)masterG.gain.setTargetAtTime(v,actx.currentTime,0.03);savePrac()}
+function setMaster(v){prac.master=v;if(masterG)masterG.gain.setTargetAtTime(window.npMuted?0:v,actx.currentTime,0.03);savePrac()}
+/* Stumm (Vollbild-Knopf): alles aus, Einstellungen bleiben */
+function setMuted(m){window.npMuted=!!m;if(masterG&&actx){masterG.gain.setTargetAtTime(m?0:prac.master,actx.currentTime,0.03);metroG.gain.setTargetAtTime(m?0:prac.metroVol,actx.currentTime,0.03)}}
 
 /* ---------- Instrumente ---------- */
 const bank={},bankP={};
@@ -244,7 +246,7 @@ function stop(keepPause){
   try{metroG.disconnect();}catch(e){}metroG=actx.createGain();metroG.gain.value=prac.metroVol;metroG.connect(actx.destination);
   setPlayUI('stop');markSel();if(p.opt&&p.opt.onStop)p.opt.onStop();
 }
-function setMetroVol(v){prac.metroVol=v;if(metroG&&actx)metroG.gain.setTargetAtTime(v,actx.currentTime,0.03);savePrac()}
+function setMetroVol(v){prac.metroVol=v;if(metroG&&actx)metroG.gain.setTargetAtTime(window.npMuted?0:v,actx.currentTime,0.03);savePrac()}
 
 /* ---------- Offline rendern (für MP3) ---------- */
 async function renderAudio(opt){
