@@ -1001,8 +1001,11 @@ if(window.NP_SINGER){
 }
 if(window.NP_PWA){document.body.classList.add('pwa');
   /* Vollbild fürs Notenblatt */
-  const fullOn=()=>{document.body.classList.add('full');const d=document.documentElement;try{if(d.requestFullscreen&&!document.fullscreenElement)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}};
-  const fullOff=()=>{document.body.classList.remove('full');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}};
+  /* Knöpfe nach 3 s ohne Berührung ausblenden, Antippen zeigt sie wieder */
+  let idleT=null;const wake=()=>{document.body.classList.remove('idle');clearTimeout(idleT);if(document.body.classList.contains('full'))idleT=setTimeout(()=>document.body.classList.add('idle'),3000)};
+  ['pointerdown','pointermove','keydown','wheel','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{if(document.body.classList.contains('full'))wake()},{passive:true,capture:true}));
+  const fullOn=()=>{document.body.classList.add('full');setTimeout(wake,0);const d=document.documentElement;try{if(d.requestFullscreen&&!document.fullscreenElement)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}};
+  const fullOff=()=>{document.body.classList.remove('full','idle');clearTimeout(idleT);try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}};
   $('bFull').onclick=fullOn;$('fExit').onclick=fullOff;
   $('fPlay').onclick=()=>togglePlay();
   $('fMute').onclick=()=>{setMuted(!window.npMuted);$('fMute').classList.toggle('muted',!!window.npMuted);toast(window.npMuted?'Ton aus':'Ton an')};$('fStop').onclick=()=>stopAll();

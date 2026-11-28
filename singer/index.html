@@ -150,6 +150,7 @@ body.singer{--wine:#1e406e}
 body.full{overflow:hidden}
 body.full .paper{position:fixed!important;inset:0;z-index:30;max-height:none!important;min-height:0;height:100%;border-radius:0;padding:10px 6px 80px;box-shadow:none}
 body.full #fullBar{display:flex!important;position:fixed;z-index:31;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:10px;background:var(--wine);padding:8px 10px;border-radius:30px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+#fullBar{transition:opacity .4s}body.full.idle #fullBar{opacity:0;pointer-events:none}
 #fullBar button{width:52px;height:52px;border-radius:26px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
 #fMute .x{display:none}#fMute.muted .x{display:inline}#fMute.muted .w1{display:none}#fMute.muted{background:#d33;color:#fff}
 #fullBar button.on{background:#fff;color:#1e406e}
@@ -431,7 +432,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 m</small></h2>
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 n</small></h2>
   <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>
