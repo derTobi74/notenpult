@@ -501,10 +501,10 @@ $('ovSongs').onclick=e=>{
       listSongs();$('ovSongs').classList.add('on')})}
 };
 async function importFile(f){
-  try{const s=await readScoreFile(f);const np=/\.(notenpult|json)$/i.test(f.name)&&s.id;
+  try{const s=await readScoreFile(f);const np=/\.(notenpult|json)(\.txt)?$/i.test(f.name)&&s.id;
     /* Notenpult-Datei vom PC: gleiches Stück wird ersetzt statt doppelt angelegt */
     if(np&&window.NP_PWA){const had=!!store.songs[s.id];s.updated=Math.max(+s.updated||0,Date.now());addSong(s,true);toast((had?'Aktualisiert: ':'Geöffnet: ')+(s.title||'Stück'));return}
-    s.id=uid();s.updated=Date.now();if(!s.title||s.title==='Import')s.title=f.name.replace(/\.[^.]+$/,'');addSong(s,true);
+    s.id=uid();s.updated=Date.now();if(!s.title||s.title==='Import')s.title=f.name.replace(/(\.notenpult)?\.[^.]+$/,'');addSong(s,true);
     toast('Importiert: '+(s.title||'Stück')+' – '+s.voices.length+' Stimme(n)')}catch(x){toast('Import fehlgeschlagen: '+(x.message||x))}}
 $('fImport').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs)await importFile(f)};
 if(window.NP_PWA){$('fImport').removeAttribute('accept');$('fImport').multiple=true}
@@ -530,25 +530,51 @@ $('bHelp').onclick=()=>$('ovHelp').classList.add('on');
 /* ---------- Export-Dialog ---------- */
 $('bExport').onclick=()=>{const pl=partList();$('exPart').innerHTML='<option value="all">alle Stimmen (ZIP)</option>'+pl.map((p,i)=>'<option value="'+i+'">'+esc(p.name)+'</option>').join('');$('exProg').hidden=true;$('ovExport').classList.add('on')};
 function prog(f){$('exProg').hidden=false;$('exProg').firstElementChild.style.width=Math.round(f*100)+'%'}
-$('exGo').onclick=async()=>{
-  const kind=document.querySelector('input[name=ex]:checked').value;const T=safeName(song.title);$('exGo').disabled=true;
-  try{
-    if(kind==='pdf'){prog(.3);const pdf=await makeScorePdf();prog(1);await saveOut(T+'.pdf',pdf.output('arraybuffer'))}
-    else if(kind==='parts'){const pl=partList(),w=$('exPart').value;
-      if(w==='all'){const z=new JSZip();for(let i=0;i<pl.length;i++){prog(i/pl.length);const pdf=await makePartPdf(i);z.file(T+' – '+safeName(pl[i].name)+'.pdf',pdf.output('arraybuffer'))}prog(1);await saveOut(T+' – Einzelstimmen.zip',await z.generateAsync({type:'blob'}))}
-      else{const pdf=await makePartPdf(+w);await saveOut(T+' – '+safeName(pl[+w].name)+'.pdf',pdf.output('arraybuffer'))}}
-    else if(kind==='mxl'){await saveOut(T+'.musicxml',exportMusicXML())}
-    else if(kind==='mid'){await saveOut(T+'.mid',exportMidi())}
-    else if(kind==='mp3'){
-      const ci=$('exCount').checked,fac=$('exSlow').checked?prac.factor:1;const z=new JSZip();const jobs=[{n:'Alle Stimmen',f:null}].concat(song.voices.map((v,i)=>({n:v.name||('Stimme '+(i+1)),f:i})));
-      for(let k=0;k<jobs.length;k++){const j=jobs[k];toast('Erzeuge '+j.n+' …');const buf=await renderAudio({focus:j.f,countIn:ci,factor:fac});
-        const mp3=await encodeMp3(buf,p=>prog((k+p)/jobs.length));z.file(T+' – '+safeName(j.n)+'.mp3',mp3)}
-      prog(1);await saveOut(T+' – Übedateien.zip',await z.generateAsync({type:'blob'}))}
-    else if(kind==='json'){await saveOut(T+((isApp||window.NP_PWA)?'.notenpult':'.json'),JSON.stringify(song))}
-    close();
+/* Export erzeugt eine Liste von Dateien; „Exportieren“ speichert (mehrere als ZIP), „Per WhatsApp“ übergibt sie an WhatsApp */
+async function exFiles(wa){
+  const kind=document.querySelector('input[name=ex]:checked').value;const T=safeName(song.title);const out=[];
+  if(kind==='pdf'){prog(.3);const pdf=await makeScorePdf();prog(1);out.push({name:T+'.pdf',data:pdf.output('arraybuffer')})}
+  else if(kind==='parts'){const pl=partList(),w=$('exPart').value;
+    if(w==='all'){for(let i=0;i<pl.length;i++){prog(i/pl.length);const pdf=await makePartPdf(i);out.push({name:T+' – '+safeName(pl[i].name)+'.pdf',data:pdf.output('arraybuffer')})}prog(1);out.zip=T+' – Einzelstimmen.zip'}
+    else{const pdf=await makePartPdf(+w);out.push({name:T+' – '+safeName(pl[+w].name)+'.pdf',data:pdf.output('arraybuffer')})}}
+  else if(kind==='mxl'){out.push({name:T+'.musicxml',data:exportMusicXML()})}
+  else if(kind==='mid'){out.push({name:T+'.mid',data:exportMidi()})}
+  else if(kind==='mp3'){
+    const ci=$('exCount').checked,fac=$('exSlow').checked?prac.factor:1;const jobs=[{n:'Alle Stimmen',f:null}].concat(song.voices.map((v,i)=>({n:v.name||('Stimme '+(i+1)),f:i})));
+    for(let k=0;k<jobs.length;k++){const j=jobs[k];toast('Erzeuge '+j.n+' …');const buf=await renderAudio({focus:j.f,countIn:ci,factor:fac});
+      const mp3=await encodeMp3(buf,p=>prog((k+p)/jobs.length));out.push({name:T+' – '+safeName(j.n)+'.mp3',data:mp3})}
+    prog(1);out.zip=T+' – Übedateien.zip'}
+  else if(kind==='json'){out.push({name:T+((isApp||window.NP_PWA||wa)?'.notenpult':'.json'),data:JSON.stringify(song)})}
+  return out;
+}
+async function exRun(wa){
+  $('exGo').disabled=$('exWa').disabled=true;
+  try{const fs=await exFiles(wa);
+    if(wa){close();await waSend(fs)}
+    else if(fs.length>1&&fs.zip){const z=new JSZip();fs.forEach(f=>z.file(f.name,f.data));await saveOut(fs.zip,await z.generateAsync({type:'blob'}));close()}
+    else{await saveOut(fs[0].name,fs[0].data);close()}
   }catch(e){toast('Export fehlgeschlagen: '+(e.message||e))}
-  $('exGo').disabled=false;
-};
+  $('exGo').disabled=$('exWa').disabled=false;
+}
+$('exGo').onclick=()=>exRun(false);
+$('exWa').onclick=()=>exRun(true);
+const toU8=async d=>d instanceof Blob?new Uint8Array(await d.arrayBuffer()):d instanceof ArrayBuffer?new Uint8Array(d):d instanceof Uint8Array?d:(typeof d==='string'?d:new Uint8Array(d));
+async function waSend(fs){
+  if(isApp&&npfs.waShare){
+    const r=await npfs.waShare(await Promise.all(fs.map(async f=>({name:f.name,data:await toU8(f.data)}))));
+    if(r&&r.ok){ask('In WhatsApp einfügen',(fs.length>1?fs.length+' Dateien liegen':'Die Datei liegt')+' in der Zwischenablage'+(r.wa?' und WhatsApp wird geöffnet':'')+'. Wähle dort den Chat (z. B. die Chorgruppe), klicke ins Nachrichtenfeld und drücke Strg+V – dann Senden.'+(r.wa?'':' (WhatsApp Desktop wurde nicht gefunden – der Ordner mit der Datei wurde geöffnet; du kannst sie auch hineinziehen.)'),'OK',()=>{})}
+    else toast('Übergabe an WhatsApp fehlgeschlagen'+(r&&r.err?': '+r.err:''));
+    return}
+  /* Handy: Teilen-Menü von Android */
+  const mk=(f,txt)=>{const ext=f.name.split('.').pop().toLowerCase();const type=txt?'text/plain':(MIME[ext]||'application/octet-stream');
+    return new File([f.data instanceof Blob?f.data:new Blob([f.data])],txt?f.name+'.txt':f.name,{type})};
+  let files=fs.map(f=>mk(f,false));
+  if(!(navigator.canShare&&navigator.canShare({files}))){files=fs.map(f=>mk(f,/\.notenpult$/i.test(f.name)))}
+  if(!(navigator.share&&navigator.canShare&&navigator.canShare({files}))){toast('Teilen wird hier nicht unterstützt – Datei wird gespeichert');for(const f of fs)await saveOut(f.name,f.data);return}
+  const go=async()=>{try{await navigator.share({files,title:song.title||'Noten'})}catch(e){if(e&&e.name!=='AbortError')toast('Teilen fehlgeschlagen')}};
+  try{await navigator.share({files,title:song.title||'Noten'})}
+  catch(e){if(e&&e.name==='NotAllowedError')ask('Bereit zum Senden',(files.length>1?files.length+' Dateien sind':'Die Datei ist')+' fertig. Tippe auf „Teilen“ und wähle WhatsApp.','Teilen',go);else if(e&&e.name!=='AbortError')toast('Teilen fehlgeschlagen')}
+}
 
 /* ---------- Rechtsklick ---------- */
 function hitNote(x,y){
@@ -972,6 +998,8 @@ if(window.NP_SINGER){
   },true);
   const showPrac=()=>{['tSong','tVoice','tBar','tKeys'].forEach(id=>$(id).hidden=true);$('tPrac').hidden=false;renderPrac();renderMixer()};
   setTimeout(showPrac,0);setTimeout(showPrac,300);
+}
+if(window.NP_PWA){document.body.classList.add('pwa');
   /* Vollbild fürs Notenblatt */
   const fullOn=()=>{document.body.classList.add('full');const d=document.documentElement;try{if(d.requestFullscreen&&!document.fullscreenElement)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}};
   const fullOff=()=>{document.body.classList.remove('full');try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}};

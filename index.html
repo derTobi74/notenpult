@@ -143,10 +143,11 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
 body.singer .pal,body.singer #lyrBox,body.singer #bExport,body.singer #bPop,body.singer .tabs,body.singer #tSong,body.singer #tVoice,body.singer #tBar,body.singer #tKeys,body.singer #ovSongs .tpl>button,body.singer #ovSongs .hint,body.singer [data-dup],body.singer #bQRS,body.singer #pLoopSel,body.singer #odBox{display:none!important}
 body.singer #stat,body.singer #mixer+.hint{display:none!important}
 body.singer{--wine:#1e406e}
-#bFull,#fullBar{display:none!important}body.singer #bFull{display:inline-flex!important}
+#bFull,#fullBar{display:none!important}body.pwa #bFull{display:inline-flex!important}
+.btn.wa{background:#25d366;border-color:#1ebe5b;color:#fff}body.singer #exWa{display:none}
 body.full{overflow:hidden}
 body.full .paper{position:fixed!important;inset:0;z-index:30;max-height:none!important;min-height:0;height:100%;border-radius:0;padding:10px 6px 80px;box-shadow:none}
-body.full #fullBar{display:flex!important;position:fixed;z-index:31;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:10px;background:rgba(30,64,110,.92);padding:8px 10px;border-radius:30px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
+body.full #fullBar{display:flex!important;position:fixed;z-index:31;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:10px;background:var(--wine);padding:8px 10px;border-radius:30px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #fullBar button{width:52px;height:52px;border-radius:26px;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center}
 #fullBar button.on{background:#fff;color:#1e406e}
 body.singer #ovSongs .tpl{display:block}body.singer #ovSongs .tpl label{width:100%}
@@ -393,7 +394,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
     <label class="opt"><input type="radio" name="ex" value="json"><div><b>Notenpult-Datei</b><span>Zum Weitergeben oder Öffnen auf dem Handy</span></div></label>
   </div>
   <div class="prog" id="exProg" hidden><i></i></div>
-  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Abbrechen</button><button class="btn pri" id="exGo">Exportieren</button></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Abbrechen</button><button class="btn wa" id="exWa" title="Datei erzeugen und an WhatsApp übergeben">Per WhatsApp senden</button><button class="btn pri" id="exGo">Exportieren</button></div>
 </div></div>
 
 <div class="ov" id="ovTransp"><div class="dlg" role="dialog" aria-label="Transponieren">
@@ -427,7 +428,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 k</small></h2>
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 l</small></h2>
   <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>
