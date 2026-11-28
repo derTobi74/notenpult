@@ -151,6 +151,9 @@ body.singer{--wine:#1e406e}
 #bFull,#fullBar{display:none!important}body.pwa #bFull{display:inline-flex!important}
 .btn.wa{background:#25d366;border-color:#1ebe5b;color:#fff}body.singer #exWa{display:none}
 body.full{overflow:hidden}
+.paper{touch-action:pan-x pan-y}#score{transition:none}
+#fullBar #fZo,#fullBar #fZi{font-size:26px;font-weight:600}
+@media(max-width:420px){#fullBar{gap:6px}#fullBar button{width:46px;height:46px}}
 body.full .paper{position:fixed!important;inset:0;z-index:30;max-height:none!important;min-height:0;height:100%;border-radius:0;padding:10px 6px 80px;box-shadow:none}
 body.full #fullBar{display:flex!important;position:fixed;z-index:31;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:10px;background:var(--wine);padding:8px 10px;border-radius:30px;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 #fullBar{transition:opacity .4s}body.full.idle #fullBar{opacity:0;pointer-events:none}
@@ -199,7 +202,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
   </div>
 </header>
 
-<div id="fullBar"><button id="fPlay" title="Abspielen / Pause">▶</button><button id="fStop" title="Stopp">■</button><button id="fMute" title="Ton aus / an"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w1" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button><button id="fExit" title="Vollbild beenden">✕</button></div>
+<div id="fullBar"><button id="fPlay" title="Abspielen / Pause">▶</button><button id="fStop" title="Stopp">■</button><button id="fZo" title="Kleiner">−</button><button id="fZi" title="Größer">+</button><button id="fMute" title="Ton aus / an"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w1" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button><button id="fExit" title="Vollbild beenden">✕</button></div>
 <main class="wrap">
   <section>
     <div class="paper"><div id="score"></div><div id="lyrBox"><select id="lyVerse" class="sel1" title="Strophe" style="height:40px"></select><button class="ib" id="lyPrev" title="Vorherige Note (Umschalt+Tab)">‹</button><input id="lyrIn" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Silbe"><button class="ib" id="lyHy" title="Silbe mit Bindestrich, weiter (-)">-</button><button class="ib" id="lyNext" title="Nächste Note (Leertaste)">›</button><button class="ib" id="lyDone" title="Fertig (Enter)">✓</button></div></div>
@@ -333,7 +336,8 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
         </div>
         <div class="sec"><h3>Anzeige</h3>
           <label class="f">Takte pro Zeile (nur auf diesem Gerät)<select id="pPer"><option value="0">automatisch (passend zur Bildschirmbreite)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select></label>
-          <p class="hint" style="margin-top:6px">Ändert nur die Anzeige hier, nicht das Stück und nicht das PDF. „automatisch“ verteilt die Takte so, dass nichts gequetscht wird. Bei einer festen Zahl stehen genau so viele Takte in jeder Zeile – sind sie sehr voll, werden die Noten dafür kleiner gezeichnet.</p>
+          <div class="rng" style="margin-top:8px"><span>Zoom Notenblatt</span><b id="pZoomV">100 %</b><input type="range" id="pZoom" min="50" max="300" step="10" style="grid-column:1/-1"></div>
+          <p class="hint" style="margin-top:6px">Zoomen geht auch mit zwei Fingern direkt im Notenblatt. Ändert nur die Anzeige hier, nicht das Stück und nicht das PDF. „automatisch“ verteilt die Takte so, dass nichts gequetscht wird. Bei einer festen Zahl stehen genau so viele Takte in jeder Zeile – sind sie sehr voll, werden die Noten dafür kleiner gezeichnet.</p>
         </div>
         <div class="sec"><h3>Klang</h3>
           <label class="f">Klangqualität<select id="pHq"><option value="1">Hochwertig (SoundFont, mit Hall)</option><option value="0">Einfach (schnell, wenig Speicher)</option></select></label>
@@ -439,7 +443,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
 </div></div>
 
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 t</small></h2>
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 28.11.2026 u</small></h2>
   <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>

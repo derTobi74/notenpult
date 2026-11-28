@@ -14,7 +14,7 @@ const barIdx=n=>n-1;
 /* ---------- Darstellung ---------- */
 const lyrAdj=()=>{const z=(song.lay&&song.lay.lyr)||13;return z>=22?2:z>=16?1:0};
 /* Takte pro Zeile: Geräte-Einstellung (Reiter Üben → Anzeige) vor der Einstellung im Stück, sonst automatisch */
-let viewPer=0;try{viewPer=+localStorage.getItem('notenpult.viewPer')||0}catch(e){}
+let viewPer=0,zoomF=1;try{viewPer=+localStorage.getItem('notenpult.viewPer')||0;zoomF=+localStorage.getItem('notenpult.zoom')||1}catch(e){}
 const perLineNow=()=>viewPer||song.perLine||Math.max(1,(scoreEl.clientWidth<560?2:scoreEl.clientWidth<900?3:4)-lyrAdj());
 /* Zeilen, die trotz Schätzung zu breit werden (z. B. viel Liedtext), werden nach dem Zeichnen geteilt */
 let brkCache={key:'',set:new Set()};
@@ -34,7 +34,10 @@ function lineOverflow(sw){
     if(wd>sw*1.03+8||over>4)out.push({lb,wd:Math.max(wd,sw+over)});else if(crowded(k))out.push({lb,wd:viewPer?sw*1.12:lb.length>1?sw*lb.length/(lb.length-1):sw*1.3})});
   return out}
 function render(scroll){
-  const w=scoreEl.clientWidth||700;let sw=Math.max(420,Math.min(1000,w-30));let vis;
+  /* Zoom (Gerät): automatisch = Noten größer/kleiner mit neuem Zeilenumbruch; feste Taktzahl = Blatt breiter, seitlich schieben */
+  const pap0=scoreEl.parentElement,cs=getComputedStyle(pap0),pw=(pap0.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0))||scoreEl.clientWidth||700;
+  const zf=zoomF||1;scoreEl.style.minWidth=(viewPer&&zf>1)?Math.round(zf*100)+'%':'';
+  const w=pw;let sw=Math.max(420,Math.min(1000,w-30));sw=Math.round(viewPer?(zf<1?sw/zf:sw):Math.max(200,Math.min(3000,sw/zf)));let vis;
   const per=perLineNow();brkCache={key:'',set:new Set()};
   const opts={add_classes:true,responsive:'resize',staffwidth:sw,clickListener:onClick,selectionColor:'#d1204f',paddingtop:6,paddingbottom:14,paddingleft:8,paddingright:8,
     format:{titlefont:'"DM Serif Display",Georgia,serif 22',subtitlefont:'Inter 12',composerfont:'Inter 12',vocalfont:'Inter '+(song.lay.lyr||13),voicefont:'Inter 11',partsfont:'Inter 13',measurefont:'Inter 10',annotationfont:'Inter 12',gchordfont:'Inter '+(song.lay.ch||13)}};
@@ -47,6 +50,8 @@ function render(scroll){
       if(viewPer){const need=Math.max(...ov.map(o=>o.wd));if(need<=sw+4||sw>=3000)break;sw=Math.min(3000,Math.ceil(need*1.06));continue}
       ov.forEach(o=>{const keep=Math.max(1,Math.min(o.lb.length-1,Math.floor(o.lb.length*sw/o.wd)));brkCache.set.add(o.lb[keep])})}}
   catch(err){scoreEl.textContent='Darstellung fehlgeschlagen: '+err.message;return}
+  /* breiteres Blatt (Zoom bei fester Taktzahl): abcjs rechnet die Höhe vom normalen Rahmen – anpassen */
+  if(viewPer&&zf>1){const sv=scoreEl.querySelector('svg'),vb=sv&&sv.viewBox&&sv.viewBox.baseVal;if(vb&&vb.width)scoreEl.style.paddingBottom=(vb.height/vb.width*100*zf)+'%'}
   elsByStart=new Map();elRanges=[];
   (vis.lines||[]).forEach(l=>(l.staff||[]).forEach(st=>(st.voices||[]).forEach(vo=>vo.forEach(e=>{if(e.el_type==='note'&&e.abselem&&e.abselem.elemset){elsByStart.set(e.startChar,e.abselem.elemset);elRanges.push([e.startChar,e.endChar,e.abselem.elemset])}}))));
   elRanges.sort((a,b)=>a[0]-b[0]);
@@ -413,6 +418,21 @@ $('mixer').addEventListener('input',e=>{const r=e.target.closest('[data-mv]');if
 $('mixer').addEventListener('click',e=>{const m=e.target.closest('[data-mm]'),s=e.target.closest('[data-ms]');
   if(m){const v=song.voices[+m.dataset.mm];v.mute=!v.mute}if(s){const v=song.voices[+s.dataset.ms];v.solo=!v.solo}
   if(m||s){renderMixer();updateMix();saveSoon()}});
+/* ---------- Zoom: Zwei-Finger-Geste im Notenblatt, Knöpfe im Vollbild, Regler unter Üben → Anzeige ---------- */
+function showZoom(){const p=Math.round(zoomF*100);if($('pZoom')){$('pZoom').value=p;$('pZoomV').textContent=p+' %'}}
+function setZoom(z,keep){z=Math.max(0.5,Math.min(3,Math.round(z*100)/100));if(z===zoomF)return;const pap=scoreEl.parentElement,r=z/zoomF,st=pap.scrollTop,sl=pap.scrollLeft;
+  zoomF=z;try{localStorage.setItem('notenpult.zoom',String(z))}catch(e){}showZoom();render();if(keep!==false){pap.scrollTop=st*r;pap.scrollLeft=sl*r}}
+$('pZoom').oninput=()=>{const p=+$('pZoom').value;$('pZoomV').textContent=p+' %'};
+$('pZoom').onchange=()=>setZoom(+$('pZoom').value/100);
+showZoom();
+(()=>{const pap=scoreEl.parentElement;let d0=0,z0=1,mid=null;
+  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  pap.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e.touches);z0=zoomF;const r=scoreEl.getBoundingClientRect();
+    mid=[((e.touches[0].clientX+e.touches[1].clientX)/2-r.left),((e.touches[0].clientY+e.touches[1].clientY)/2-r.top)];scoreEl.style.transformOrigin=mid[0]+'px '+mid[1]+'px'}},{passive:true});
+  pap.addEventListener('touchmove',e=>{if(e.touches.length===2&&d0){e.preventDefault();const k=Math.max(0.5/z0,Math.min(3/z0,dist(e.touches)/d0));scoreEl.style.transform='scale('+k+')'}},{passive:false});
+  const end=e=>{if(!d0||e.touches.length>=2)return;const m=/scale\(([\d.]+)\)/.exec(scoreEl.style.transform||'');scoreEl.style.transform='';const k=m?+m[1]:1;d0=0;if(Math.abs(k-1)>0.04)setZoom(z0*k)};
+  pap.addEventListener('touchend',end);pap.addEventListener('touchcancel',end);
+})();
 $('pPer').value=String(viewPer);$('pPer').onchange=()=>{viewPer=+$('pPer').value||0;try{localStorage.setItem('notenpult.viewPer',String(viewPer))}catch(e){}render()};
 $('pFac').oninput=()=>{prac.factor=+$('pFac').value/100;savePrac();renderPrac()};
 $('pMetro').onchange=()=>{prac.metro=$('pMetro').checked;savePrac()};$('pCount').onchange=()=>{prac.countIn=$('pCount').checked;savePrac()};
@@ -903,6 +923,7 @@ function drawCursor(cur,marks){
   // mitscrollen
   const vt=sr.top-pap.scrollTop,vb=sr.bot-pap.scrollTop;
   if(vb>pap.clientHeight-8||vt<0)pap.scrollTop=Math.max(0,sr.top-30);
+  if(pap.scrollWidth>pap.clientWidth+4&&(left<pap.scrollLeft+12||left>pap.scrollLeft+pap.clientWidth-40))pap.scrollLeft=Math.max(0,left-pap.clientWidth*0.25);
 }
 function hideCursor(){if(cursorEl)cursorEl.style.display='none'}
 
@@ -939,7 +960,7 @@ if(!isApp)$('bPop').hidden=true;
 window.addEventListener('beforeunload',()=>{try{if(popWin)popWin.close()}catch(e){}});
 
 /* ---------- Einstellungen merken ---------- */
-const SKEYS=['notenpult.viewPer','notenpult.prac','notenpult.kmode','notenpult.midi','notenpult.disp','notenpult.map','notenpult.ui','notenpult.v1'];
+const SKEYS=['notenpult.zoom','notenpult.viewPer','notenpult.prac','notenpult.kmode','notenpult.midi','notenpult.disp','notenpult.map','notenpult.ui','notenpult.v1'];
 const lsSet=Storage.prototype.setItem,lsRem=Storage.prototype.removeItem;
 let setT=null;
 function settingsObj(){const o={};SKEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}});return o}
@@ -979,7 +1000,7 @@ async function restoreSettings(){
   kMode=localStorage.getItem('notenpult.kmode')||'auto';$('kMode').value=kMode;
   disp.on=localStorage.getItem('notenpult.disp')!=='0';$('mDisp').checked=disp.on;
   MAP=loadMap();
-  viewPer=+localStorage.getItem('notenpult.viewPer')||0;$('pPer').value=String(viewPer);
+  viewPer=+localStorage.getItem('notenpult.viewPer')||0;$('pPer').value=String(viewPer);zoomF=+localStorage.getItem('notenpult.zoom')||1;showZoom();
 }
 
 /* Handy-Web-App: über „Teilen → Notenpult“ empfangene Dateien öffnen (Service Worker legt sie im Cache ab) */
@@ -1042,7 +1063,7 @@ if(window.NP_PWA){document.body.classList.add('pwa');
   const fullOn=()=>{document.body.classList.add('full');setTimeout(wake,0);const d=document.documentElement;try{if(d.requestFullscreen&&!document.fullscreenElement)d.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}};
   const fullOff=()=>{document.body.classList.remove('full','idle');clearTimeout(idleT);try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}};
   $('bFull').onclick=fullOn;$('fExit').onclick=fullOff;
-  $('fPlay').onclick=()=>togglePlay();
+  $('fPlay').onclick=()=>togglePlay();$('fZi').onclick=()=>setZoom(zoomF*1.2);$('fZo').onclick=()=>setZoom(zoomF/1.2);
   $('fMute').onclick=()=>{setMuted(!window.npMuted);$('fMute').classList.toggle('muted',!!window.npMuted);toast(window.npMuted?'Ton aus':'Ton an')};$('fStop').onclick=()=>stopAll();
   document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)document.body.classList.remove('full')});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('full'))fullOff()});
