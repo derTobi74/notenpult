@@ -412,9 +412,9 @@ function renderPrac(){
   $('pMaster').value=Math.round(prac.master*100);$('pMasterV').textContent=Math.round(prac.master*100)+' %';
 }
 function renderMixer(){
-  $('mixer').innerHTML=song.voices.map((v,i)=>'<span>'+esc(v.name||('Stimme '+(i+1)))+'</span><input type="range" min="0" max="150" value="'+Math.round((v.vol==null?1:v.vol)*100)+'" data-mv="'+i+'" title="Lautstärke"><button class="ib m'+(v.mute?' on':'')+'" data-mm="'+i+'" title="Stumm">M</button><button class="ib'+(v.solo?' on':'')+'" data-ms="'+i+'" title="Solo">S</button>'+(window.NP_SINGER?'<select data-mi="'+i+'" title="Instrument">'+INSTR.map(x=>'<option value="'+esc(x[0])+'"'+(x[0]===v.inst?' selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select>':'')).join('');
+  $('mixer').innerHTML=song.voices.map((v,i)=>'<span>'+esc(v.name||('Stimme '+(i+1)))+'</span><input type="range" min="0" max="150" value="'+Math.round((v.vol==null?1:v.vol)*100)+'" data-mv="'+i+'" title="Lautstärke"><button class="ib m'+(v.mute?' on':'')+'" data-mm="'+i+'" title="Stumm">M</button><button class="ib'+(v.solo?' on':'')+'" data-ms="'+i+'" title="Solo">S</button>'+(window.NP_SINGER?'<select data-mi="'+i+'" title="Instrument">'+INSTR.map(x=>'<option value="'+esc(x[0])+'"'+(x[0]===instOf(v)?' selected':'')+'>'+esc(x[1])+'</option>').join('')+'</select>':'')).join('');
 }
-$('mixer').addEventListener('change',e=>{const r=e.target.closest('[data-mi]');if(!r)return;song.voices[+r.dataset.mi].inst=r.value;if(typeof preload==='function')try{preload()}catch(x){}updateMix();saveSoon()});
+$('mixer').addEventListener('change',e=>{const r=e.target.closest('[data-mi]');if(!r)return;const x=r.value;song.voices[+r.dataset.mi].instr=x;if(typeof hq==='function'&&!hq())loadInst(x).catch(()=>toast('Klang „'+x+'“ konnte nicht geladen werden'));updateMix();saveSoon()});
 $('mixer').addEventListener('input',e=>{const r=e.target.closest('[data-mv]');if(!r)return;song.voices[+r.dataset.mv].vol=+r.value/100;updateMix();saveSoon()});
 $('mixer').addEventListener('click',e=>{const m=e.target.closest('[data-mm]'),s=e.target.closest('[data-ms]');
   if(m){const v=song.voices[+m.dataset.mm];v.mute=!v.mute}if(s){const v=song.voices[+s.dataset.ms];v.solo=!v.solo}
