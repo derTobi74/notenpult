@@ -186,6 +186,17 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
 .tpl{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:600px){.tpl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #bPdfS{display:none!important}body.singer #bPdfS{display:inline-flex!important}
+.chtabs{display:flex;gap:4px;margin:-4px -4px 12px}.chtabs button{flex:1;height:40px;border:0;border-radius:8px;background:transparent;font-weight:600;color:var(--mute)}.chtabs button.on{background:var(--key);color:var(--ink)}
+#bChor{position:relative}#bChor.dot:after{content:"";position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#ffb703;box-shadow:0 0 0 2px var(--wine)}
+.chev{border:1px solid var(--line);border-radius:10px;padding:12px;margin:0 0 10px}
+.chev.off .chd,.chev.off .cht{text-decoration:line-through;opacity:.6}.chx{display:inline-block;text-decoration:none;background:var(--sel);color:#fff;border-radius:6px;padding:0 6px;font-size:12px;margin-left:6px}
+.chd{font-weight:600;font-size:14px}.cht{font-size:17px;margin:2px 0 4px}
+.chp{display:inline-block;color:var(--ink);font-size:14px;margin:2px 0;text-decoration:underline}
+.chs{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.chsong{text-align:left;border:1px solid var(--line);background:var(--key);border-radius:8px;padding:8px 10px;font-size:14.5px;color:var(--ink);position:relative}
+.chsong.big{flex:1;min-height:52px}.chsong small{display:block;color:var(--mute);font-size:12px;margin-top:2px}
+.chrow{display:flex;gap:6px;align-items:center;margin:0 0 6px}
+i.nw{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e85d04;margin-right:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -200,6 +211,7 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
     <button class="tb" id="bExport" title="PDF, Einzelstimmen, MusicXML, MIDI, MP3"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg><span class="tx">Export</span></button>
     <button class="tb" id="bPop" title="Notenblatt in eigenem Fenster öffnen (z. B. für einen zweiten Bildschirm)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="14" height="14" rx="2"/><path d="M10 3h11v11M21 3l-9 9"/></svg><span class="tx">Fenster</span></button>
     <button class="tb" id="bFull" title="Notenblatt im Vollbild"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="tx">Vollbild</span></button>
+    <button class="tb" id="bChor" hidden title="Chor: Termine und Stücke"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span class="tx">Chor</span></button>
     <button class="tb" id="bHelp" title="Tastenkürzel und Hilfe" aria-label="Hilfe">?</button>
     <span id="cloud">Lädt …</span>
   </div>
@@ -445,9 +457,23 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="qrCopy">Link kopieren</button><button class="btn" data-close>Schließen</button></div>
 </div></div>
 
+<div class="ov" id="ovChor"><div class="dlg" role="dialog" aria-label="Chor">
+  <h2>Chor</h2>
+  <div class="chtabs" id="chTabs"><button data-cht="ev" id="chTabEv">Termine</button><button data-cht="songs" id="chTabSongs">Stücke</button><button data-cht="keys" id="chTabKeys" hidden>Zugänge</button></div>
+  <div class="hint" id="chOff" hidden>Offline – gespeicherter Stand</div>
+  <div id="chBody"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-close>Schließen</button></div>
+</div></div>
+<div class="ov" id="ovChorScan"><div class="dlg" role="dialog" aria-label="Chor-Zugang scannen" style="width:min(440px,100%);text-align:center">
+  <h2>Chor-Zugang scannen</h2>
+  <video id="chVideo" muted playsinline style="width:100%;max-height:50vh;background:#000;border-radius:10px"></video>
+  <div class="hint" id="chScanMsg" style="margin:8px 0"></div>
+  <div class="row" style="margin-top:6px"><input id="chPaste" placeholder="… oder Chor-Link hier einfügen" style="flex:1;min-width:0;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--key);color:var(--ink)"><button class="btn" id="chPasteGo">OK</button></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="chScanClose">Abbrechen</button></div>
+</div></div>
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 09.12.2026 c</small></h2>
-  <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
+  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 10.12.2026 a</small></h2>
+  <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bChorScan">🎵 Chor-Zugang scannen</button><button class="btn" id="bChorOff" hidden>Chor-Zugang trennen</button><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>
     <kbd>7 6 5 4 3 2</kbd><span>Ganze, Halbe, Viertel, Achtel, 16tel, 32tel</span>
@@ -501,5 +527,6 @@ body.singer .brand small{font:600 13px/1 system-ui,sans-serif;opacity:.8;margin-
 <script src="js/io.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/od.js"></script>
+<script src="js/chor.js"></script>
 </body>
 </html>
