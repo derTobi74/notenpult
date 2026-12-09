@@ -1053,6 +1053,18 @@ if(window.NP_SINGER){
     if(e.key==='Escape')return;
     e.stopImmediatePropagation();
   },true);
+  /* PDF nur mit den Stimmen, die im Mischpult hörbar sind (nicht stumm, bei Solo nur die Solo-Stimmen) */
+  $('bPdfS').onclick=async()=>{
+    const V=song.voices,act=V.map((v,i)=>i).filter(i=>mixGain(i)>0);
+    if(!act.length){toast('Keine Stimme aktiv – im Mischpult mindestens eine Stimme einschalten');return}
+    const all=act.length===V.length,label=all?'':act.map(i=>V[i].name||('Stimme '+(i+1))).join(' + ');
+    const joins=V.map(v=>v.join);act.forEach(i=>{if(!act.includes(i-1))V[i].join=false});
+    const b=$('bPdfS');b.disabled=true;toast('PDF wird erstellt …');
+    try{const {pdf}=await pdfPages(null,all?null:act,label||undefined);pdfFooter(pdf,1,pdf.getNumberOfPages(),label||undefined);
+      await saveOut(safeName(song.title)+(label?' – '+safeName(label):'')+'.pdf',pdf.output('arraybuffer'))}
+    catch(e){toast('PDF fehlgeschlagen: '+(e.message||e))}
+    finally{V.forEach((v,i)=>v.join=joins[i]);b.disabled=false}
+  };
   const showPrac=()=>{['tSong','tVoice','tBar','tKeys'].forEach(id=>$(id).hidden=true);$('tPrac').hidden=false;renderPrac();renderMixer()};
   setTimeout(showPrac,0);setTimeout(showPrac,300);
 }
