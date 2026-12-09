@@ -39,11 +39,15 @@ async function sfEnsure(){
   catch(e){toast('Hochwertiger Klang nicht verfügbar ('+(e&&e.message||e)+') – spiele mit einfachem Klang');prac.hq=false;savePrac();if(typeof renderPrac==='function')renderPrac();return false}
 }
 function sfSet(ch,inst){const pg=sfProg(inst);if(SF.prog[ch]!==pg){SF.syn.programChange(ch,pg);SF.prog[ch]=pg}}
-/* einen Ton planen; liefert {end(t)} wie voiceNote */
-function sfNote(ch,inst,m,t0,vel){
-  const syn=SF.syn;sfSet(ch,inst);const now=actx.currentTime;
+/* Vorlauf (s): manche Klänge schwingen langsam ein (gemessen: Zeit bis 25 % der vollen Lautstärke).
+   Sie starten um diese Zeit früher, damit der hörbare Einsatz auf dem Taktschlag liegt. Ende wird mit verschoben. */
+const SF_LEAD={church_organ:0.04,acoustic_guitar_nylon:0.025,violin:0.04,cello:0.05,string_ensemble_1:0.055,flute:0.035,clarinet:0.035,alto_sax:0.015,trumpet:0.025,choir_aahs:0.10,voice_oohs:0.01};
+const sfLead=inst=>SF_LEAD[inst]||0;
+/* einen Ton planen; liefert {end(t)} wie voiceNote. lead=true: Vorlauf des Klangs abziehen (Wiedergabe) */
+function sfNote(ch,inst,m,t0,vel,lead){
+  const syn=SF.syn;sfSet(ch,inst);const now=actx.currentTime;const ld=lead?sfLead(inst):0;t0=Math.max(now,t0-ld);
   syn.noteOn(ch,m,sfVel(vel),t0>now+0.002?{time:t0}:undefined);
-  return{end(t){t=Math.max(t,t0+0.03);syn.noteOff(ch,m,t>actx.currentTime+0.002?{time:t}:undefined)}};
+  return{end(t){t=Math.max(t-ld,t0+0.03);syn.noteOff(ch,m,t>actx.currentTime+0.002?{time:t}:undefined)}};
 }
 /* Lautstärken / Stumm / Solo -> CC7 */
 function sfMix(){
@@ -69,7 +73,7 @@ async function sfRender(P,opt,spt,t0,dur,sr,onProg){
     if(opt.focus!=null)pr.controllerChange(ch,10,vi===opt.focus?64:(vi%2?93:35))});
   pr.programChange(14,0);pr.controllerChange(14,7,sfCC7(opt.focus!=null?0.35:0.8));
   const ev=[];
-  P.notes.forEach(n=>{const ch=sfCh(n.vi),ts=t0+n.t*spt;ev.push({t:ts,on:1,ch,m:n.m,v:sfVel(n.vel)});ev.push({t:ts+Math.max(0.03,n.dur*spt),on:0,ch,m:n.m})});
+  P.notes.forEach(n=>{const ch=sfCh(n.vi),ld=sfLead(n.vi>=0&&song.voices[n.vi]?instOf(song.voices[n.vi]):n.inst),ts=Math.max(0,t0+n.t*spt-ld);ev.push({t:ts,on:1,ch,m:n.m,v:sfVel(n.vel)});ev.push({t:Math.max(ts+0.03,t0+n.t*spt-ld+n.dur*spt),on:0,ch,m:n.m})});
   ev.sort((a,b)=>a.t-b.t||a.on-b.on);
   const N=Math.ceil(dur*sr),L=new Float32Array(N),R=new Float32Array(N);let ei=0;
   for(let i=0,k=0;i<N;i+=128,k++){

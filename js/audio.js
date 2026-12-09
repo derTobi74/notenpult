@@ -216,7 +216,7 @@ async function play(opt){
       const passEnd=st.passBase+total,lim=Math.min(horizon,passEnd);
       while(st.ni<P.notes.length&&st.passBase+P.notes[st.ni].t<lim){const n=P.notes[st.ni++];const vt=st.passBase+n.t;if(vt<st.sched-0.01)continue;
         const ts=Math.max(a.currentTime,timeAt(vt));let ins=n.vi>=0&&song.voices[n.vi]?instOf(song.voices[n.vi]):n.inst;
-        if(useSF){sfNote(sfCh(n.vi),ins,n.m,ts,n.vel).end(ts+n.dur*st.spt);continue}
+        if(useSF){sfNote(sfCh(n.vi),ins,n.m,ts,n.vel,true).end(ts+n.dur*st.spt);continue}
         if(!bank[ins]){loadInst(ins).catch(()=>{});ins=bank[n.inst]?n.inst:'synth'}voiceNote(a,n.vi<0?chordG:(voiceG[n.vi]||chordG),ins,n.m,ts,n.vel).end(ts+n.dur*st.spt)}
       while(st.ci<P.clicks.length&&st.passBase+P.clicks[st.ci].t<lim){const c=P.clicks[st.ci++];const vt=st.passBase+c.t;if(vt<st.sched-0.01||!metroOn())continue;click(a,metroG,Math.max(a.currentTime,timeAt(vt)),c.acc)}
       st.sched=Math.max(st.sched,lim);
