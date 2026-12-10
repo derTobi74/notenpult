@@ -78,6 +78,7 @@ function renderStat(){
     h+='<span>Takt <b>'+barNo(build.L.evBar[cv][sel])+'</b></span><span><b>'+(e.r?'Pause':e.n.map(deName).join(' + '))+'</b> · '+dn+(e.t?' · Haltebogen':'')+(e.dyn?' · '+e.dyn:'')+(e.ch?' · '+esc(e.ch):'')+'</span>'}
   else h+='<span>Eingabe am Anfang der Stimme – tippe eine Taste der Klaviatur</span>';
   if(rec)h+='<span style="margin-left:auto;color:#c4162f"><b>● Aufnahme läuft</b> – Stopp mit ● oder Leertaste</span>';
+  else if(jamOn())h+='<span style="margin-left:auto;color:#2e7d4f"><b>Mitspielen</b> – Tasten klingen, es wird nichts eingetragen · aus mit <kbd>M</kbd></span>';
   else if(lyOn)h+='<span style="margin-left:auto"><b>'+(lyMode==='ch'?'Akkordsymbole':'Text-Modus')+'</b> · Leertaste nächste Note'+(lyMode==='ly'?' · <kbd>-</kbd> nächste Silbe':'')+' · Enter fertig</span>';
   else h+='<span style="margin-left:auto">'+(editSel&&e?'Notenwert-Knöpfe ändern <b>'+(R.length>1?'die Markierung':'diese Note')+'</b> · <kbd>Esc</kbd> beendet':'Neue Note: <b>'+DURS.find(d=>d[0]===inDur)[1]+(inDot?' punktiert':'')+'</b>')+(chord?' · <b>Akkord-Modus</b>':'')+(midiIn?' · Pads: <b>'+(padMode==='cmd'?'Befehle':'Notenwerte')+'</b>':'')+'</span>';
   $('stat').innerHTML=h;
@@ -117,6 +118,7 @@ $('piano').addEventListener('pointerdown',ev=>{
   if(k.dataset.b){if(keyN(song.key)<0){const i=STEPS.indexOf(s)+1;n=i>6?{s:'C',o:o+1,a:-1}:{s:STEPS[i],o,a:-1}}else n={s,o,a:1}}
   else n={s,o,a:0};
   if(rec){recNoteOn(midi(n),0.8);setTimeout(()=>recNoteOff(midi(n)),250);return}
+  if(jamOn()){const h=liveNote(midi(n),0.8);k.classList.add('on');const up=()=>{h.end(actx?actx.currentTime:0);k.classList.remove('on');removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up);return}
   enterNote(n,ev.shiftKey);
 });
 let uiT=null;
@@ -479,6 +481,7 @@ function onKey(e){
   if(u==='T'){tie();return}
   if(u==='S'){slur();return}
   if(u==='R'){rec?recStop():recStart();return}
+  if(u==='M'){setJam(!jamOn());return}
   if(k==='ArrowLeft'){e.preventDefault();nav(-1,e.shiftKey);return}
   if(k==='ArrowRight'){e.preventDefault();nav(1,e.shiftKey);return}
   if(k==='Backspace'||k==='Delete'){e.preventDefault();del();return}
@@ -847,6 +850,12 @@ function midiOn(m,vel){
 }
 function midiOff(m){const h=held.get(m);if(h&&actx){h.end(actx.currentTime);held.delete(m)}if(rec)recNoteOff(m);if(!held.size)midiGrp=null}
 $('mConn').onclick=midiConnect;
+/* Mitspielen: Tasten klingen, nichts wird eingetragen (= Häkchen „als Noten eintragen“ aus) */
+function jamOn(){return !$('mStep').checked}
+function jamSync(){$('bJam').classList.toggle('on',jamOn());renderStat()}
+function setJam(on){$('mStep').checked=!on;jamSync();saveUi();toast(on?'Mitspielen an – es wird nichts eingetragen':'Mitspielen aus – Tasten tragen wieder Noten ein');if(on&&!midiIn&&isApp)midiConnect()}
+$('bJam').onclick=()=>setJam(!jamOn());
+$('mStep').addEventListener('change',jamSync);
 $('mDev').onchange=()=>{if(!midiAcc)return;const i=midiAcc.inputs.get($('mDev').value);if(i)useInput(i)};
 $('bMidi').onclick=()=>{const t=document.querySelector('[data-tab=tKeys]');t.click();t.scrollIntoView({block:'nearest'});if(!midiIn)midiConnect();else toast((midiIn.name||'MIDI-Gerät')+' ist verbunden')};
 document.addEventListener('pointerdown',()=>preload(),{once:true});
@@ -981,6 +990,7 @@ function saveUi(){
 function loadUi(){
   let o={};try{o=JSON.parse(localStorage.getItem('notenpult.ui')||'{}')}catch(e){}
   if(typeof o.mStep==='boolean')$('mStep').checked=o.mStep;
+  $('bJam').classList.toggle('on',!$('mStep').checked);
   if(o.rGrid)$('rGrid').value=o.rGrid;
   if(o.padMode==='cmd'||o.padMode==='val')padMode=o.padMode;
   if([32,16,8,4,2,1].includes(o.inDur))inDur=o.inDur;

@@ -143,6 +143,7 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
 .sel1{font-size:15px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--key);color:var(--ink);padding:0 8px}
 .ib.rec.on{background:#c4162f;border-color:#c4162f;color:#fff}
 .ib.txt{font-size:14px;font-weight:600}
+#bJam.on{background:#2e7d4f;border-color:#2e7d4f;color:#fff}
 body.singer .pal,body.singer #lyrBox,body.singer #bExport,body.singer #bPop,body.singer .tabs,body.singer #tSong,body.singer #tVoice,body.singer #tBar,body.singer #tKeys,body.singer #ovSongs .tpl>button,body.singer #ovSongs .hint,body.singer [data-dup],body.singer #bQRS,body.singer #pLoopSel,body.singer #odBox{display:none!important}
 body.singer #stat,body.singer #mixer+.hint{display:none!important}
 .sgHelp{display:none!important}body.singer .sgHelp{display:revert!important}body.singer .keys.sgHelp{display:grid!important}body.singer .edHelp{display:none!important}
@@ -233,7 +234,7 @@ i.nw{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e85
           <button class="ib" id="bTie" title="Haltebogen zur nächsten Note (T)"><svg width="24" height="16" viewBox="0 0 24 16"><path d="M2 4c4 10 16 10 20 0" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
           <button class="ib txt" id="bChord" title="Akkord-Modus: Töne zur ausgewählten Note hinzufügen (oder Umschalt + Taste)">Akkord</button>
         </div>
-        <div class="grp"><button class="ib txt" id="bText" title="Liedtext unter die Noten schreiben (Strg+L)">Text</button><button class="ib txt" id="bChSym" title="Akkordsymbole über die Noten schreiben (Strg+K)">C7</button><button class="ib txt" id="bMidi" title="MIDI-Keyboard verbinden">MIDI</button><button class="ib rec" id="bRec" title="Live einspielen (R)"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="currentColor"/></svg></button></div>
+        <div class="grp"><button class="ib txt" id="bText" title="Liedtext unter die Noten schreiben (Strg+L)">Text</button><button class="ib txt" id="bChSym" title="Akkordsymbole über die Noten schreiben (Strg+K)">C7</button><button class="ib txt" id="bMidi" title="MIDI-Keyboard verbinden">MIDI</button><button class="ib txt" id="bJam" title="Nur mitspielen: Tasten klingen, es wird nichts eingetragen (M)">Mitspielen</button><button class="ib rec" id="bRec" title="Live einspielen (R)"><svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="currentColor"/></svg></button></div>
       </div>
       <div class="row">
         <div class="grp">
@@ -372,6 +373,7 @@ i.nw{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e85
           <div class="row"><button class="btn pri" id="mConn">Verbinden</button><span id="mStat" class="hint" style="margin:0"><span class="dotl"></span>nicht verbunden</span></div>
           <label class="f" style="margin:0">Gerät<select id="mDev"><option value="">–</option></select></label>
           <label class="chk"><input type="checkbox" id="mStep" checked>Gespielte Tasten als Noten eintragen</label>
+          <p class="hint" style="margin:0">Ohne Häkchen (oder Knopf <b>Mitspielen</b> bzw. <kbd>M</kbd>) klingen die Tasten nur – auch während das Stück läuft – und es wird nichts eingetragen.</p>
           <label class="chk"><input type="checkbox" id="mDisp">Pad-Modus im MiniLab-Display und mit Pad-Farben anzeigen</label>
           <p class="hint" style="margin:0" id="mDispHint">Dafür am MiniLab das DAW-Programm wählen: <b>Shift + Pad 3</b>. Wenn etwas nicht wie gewohnt funktioniert, Häkchen entfernen.</p>
           <p class="hint" style="margin:0">Notenwert vorher wählen (Leiste oder Pads). Gleichzeitig gehaltene Tasten werden ein Akkord.</p>
@@ -473,7 +475,7 @@ i.nw{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e85
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="chScanClose">Abbrechen</button></div>
 </div></div>
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2><span class="edHelp">Tastenkürzel</span><span class="sgHelp">Hilfe</span> <small style="font-weight:400;opacity:.6;font-size:12px">· Version 10.12.2026 d</small></h2>
+  <h2><span class="edHelp">Tastenkürzel</span><span class="sgHelp">Hilfe</span> <small style="font-weight:400;opacity:.6;font-size:12px">· Version 10.12.2026 e</small></h2>
   <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bChorScan">🎵 Chor-Zugang scannen</button><button class="btn" id="bChorOff" hidden>Chor-Zugang trennen</button><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
   <div class="keys sgHelp">
     <kbd>▶ / Leertaste</kbd><span>Abspielen / Pause</span>
@@ -503,6 +505,7 @@ i.nw{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e85
     <kbd>S</kbd><span>Bogen über die Markierung</span>
     <kbd>T</kbd><span>Haltebogen</span>
     <kbd>R</kbd><span>Live einspielen starten / stoppen</span>
+    <kbd>M</kbd><span>Mitspielen ein/aus (Tasten klingen, nichts wird eingetragen)</span>
     <kbd>Entf</kbd><span>Löschen – es bleibt eine rot markierte Lücke; nochmal Entf schließt sie</span>
     <kbd>Strg + Z / Y</kbd><span>Rückgängig / Wiederholen</span>
     <kbd>Leertaste</kbd><span>Abspielen / Pause – <kbd>Esc</kbd> Stopp (zurück auf Anfang)</span>
