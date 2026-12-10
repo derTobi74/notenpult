@@ -961,7 +961,8 @@ if(!isApp)$('bPop').hidden=true;
 window.addEventListener('beforeunload',()=>{try{if(popWin)popWin.close()}catch(e){}});
 
 /* ---------- Einstellungen merken ---------- */
-const SKEYS=['notenpult.zoom','notenpult.viewPer','notenpult.prac','notenpult.kmode','notenpult.midi','notenpult.disp','notenpult.map','notenpult.ui','notenpult.v1'];
+const SKEYS=['notenpult.zoom','notenpult.viewPer','notenpult.prac','notenpult.kmode','notenpult.midi','notenpult.disp','notenpult.map','notenpult.ui','notenpult.v1',
+  'np.chor','np.chor.data','np.chor.seen','np.chor.base']; /* Chor-Zugang auch am PC dauerhaft merken */
 const lsSet=Storage.prototype.setItem,lsRem=Storage.prototype.removeItem;
 let setT=null;
 function settingsObj(){const o={};SKEYS.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)o[k]=v}catch(e){}});return o}
@@ -1013,8 +1014,9 @@ async function pwaShared(){
   history.replaceState(null,'',location.pathname)}
 
 /* ---------- Start ---------- */
+window.NP_RESTORED=restoreSettings(); /* chor.js wartet darauf */
 (async()=>{
-  await restoreSettings();loadUi();
+  await window.NP_RESTORED;loadUi();
   try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.songs)store=s;else if(s&&s.current)store.current=s.current}catch(e){}
   Object.keys(store.songs).forEach(k=>{const m=migrate(store.songs[k]);if(m)store.songs[k]=m;else delete store.songs[k]});
   if(isApp){

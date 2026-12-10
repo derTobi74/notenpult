@@ -246,7 +246,10 @@ function wire(){
 }
 
 /* ---------- Start ---------- */
-function init(){
+async function init(){
+  /* Desktop-App: gesicherte Einstellungen (inkl. Chor-Zugang) erst wiederherstellen lassen, dann lesen */
+  try{await (window.NP_RESTORED||null)}catch(e){}
+  cfg=lsGet(LSK,null);data=lsGet(LSD,null);seen=lsGet(LSS,{s:{},e:{}});base=lsGet(LSB,{});
   wire();btnState();fromHash();
   window.addEventListener('hashchange',fromHash);
   if(cfg)setTimeout(async()=>{await refresh(true);const n=newCounts();
