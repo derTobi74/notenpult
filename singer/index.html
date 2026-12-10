@@ -147,6 +147,7 @@ input[type=range],input[type=checkbox],input[type=radio]{accent-color:var(--wine
 .ib.txt{font-size:14px;font-weight:600}
 body.singer .pal,body.singer #lyrBox,body.singer #bExport,body.singer #bPop,body.singer .tabs,body.singer #tSong,body.singer #tVoice,body.singer #tBar,body.singer #tKeys,body.singer #ovSongs .tpl>button,body.singer #ovSongs .hint,body.singer [data-dup],body.singer #bQRS,body.singer #pLoopSel,body.singer #odBox{display:none!important}
 body.singer #stat,body.singer #mixer+.hint{display:none!important}
+.sgHelp{display:none!important}body.singer .sgHelp{display:revert!important}body.singer .keys.sgHelp{display:grid!important}body.singer .edHelp{display:none!important}
 body.singer{--wine:#1e406e}
 #bFull,#fullBar{display:none!important}body.pwa #bFull{display:inline-flex!important}
 .btn.wa{background:#25d366;border-color:#1ebe5b;color:#fff}body.singer #exWa{display:none}
@@ -474,9 +475,19 @@ i.nw{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e85
   <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="chScanClose">Abbrechen</button></div>
 </div></div>
 <div class="ov" id="ovHelp"><div class="dlg" role="dialog" aria-label="Hilfe" style="width:min(640px,100%)">
-  <h2>Tastenkürzel <small style="font-weight:400;opacity:.6;font-size:12px">· Version 10.12.2026 c</small></h2>
+  <h2><span class="edHelp">Tastenkürzel</span><span class="sgHelp">Hilfe</span> <small style="font-weight:400;opacity:.6;font-size:12px">· Version 10.12.2026 d</small></h2>
   <div class="row" style="margin:0 0 10px;flex-wrap:wrap"><button class="btn" id="bChorScan">🎵 Chor-Zugang scannen</button><button class="btn" id="bChorOff" hidden>Chor-Zugang trennen</button><button class="btn" id="bQRS">🎤 Singer-Version (QR-Code)</button><button class="btn" id="bQR">📱 Hardchor-Notenpult aufs Handy (QR-Code)</button></div>
-  <div class="keys">
+  <div class="keys sgHelp">
+    <kbd>▶ / Leertaste</kbd><span>Abspielen / Pause</span>
+    <kbd>■ / Esc</kbd><span>Stopp – zurück auf Anfang</span>
+    <kbd>Tempo</kbd><span>im Bereich „Üben“ langsamer oder schneller stellen, mit Metronom und Einzähler</span>
+    <kbd>Schleife</kbd><span>„Abschnitt wiederholen“: Takte von–bis immer wieder üben</span>
+    <kbd>Mischpult</kbd><span>M = Stimme stumm, S = nur diese Stimme; Instrument je Stimme wählbar</span>
+    <kbd>PDF</kbd><span>Noten der Stimmen, die im Mischpult gerade hörbar sind</span>
+    <kbd>Zoom</kbd><span>mit zwei Fingern im Notenblatt oder unter „Anzeige“</span>
+    <kbd>Chor</kbd><span>Termine und Stücke des Chors – einmal den Chor-Code scannen</span>
+  </div>
+  <div class="keys edHelp">
     <kbd>Noten</kbd><span>über das MiniLab oder die Klaviatur auf dem Bildschirm (Umschalt + Taste = Ton zum Akkord) – nicht über die Computertastatur</span>
     <kbd>7 6 5 4 3 2</kbd><span>Ganze, Halbe, Viertel, Achtel, 16tel, 32tel</span>
     <kbd>.</kbd><span>Punktierung</span>
@@ -498,7 +509,7 @@ i.nw{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e85
     <kbd>Strg + Z / Y</kbd><span>Rückgängig / Wiederholen</span>
     <kbd>Leertaste</kbd><span>Abspielen / Pause – <kbd>Esc</kbd> Stopp (zurück auf Anfang)</span>
   </div>
-  <p class="hint" style="margin-top:12px"><b>Notenlänge ändern:</b> Note anklicken, dann Notenwert oder Zahlentaste. <b>Mehrere Noten:</b> Umschalt + Klick oder Rechtsklick. <b>Flat:</b> Export → MusicXML, in Flat „Import“. Umgekehrt in Flat als MusicXML exportieren und unter „Stücke → Importieren“ öffnen.</p>
+  <p class="hint edHelp" style="margin-top:12px"><b>Notenlänge ändern:</b> Note anklicken, dann Notenwert oder Zahlentaste. <b>Mehrere Noten:</b> Umschalt + Klick oder Rechtsklick. <b>Flat:</b> Export → MusicXML, in Flat „Import“. Umgekehrt in Flat als MusicXML exportieren und unter „Stücke → Importieren“ öffnen.</p>
   <div class="row" style="justify-content:flex-end"><button class="btn" data-close>Schließen</button></div>
 </div></div>
 
